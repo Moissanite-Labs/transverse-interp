@@ -1,0 +1,7 @@
+name = "TransverseDAG"
+version = "0.1.0"
+defaultTargets = ["TransverseDAG"]
+
+[[lean_lib]]
+name = "TransverseDAG"
+globs = ["TransverseDAG", "TransverseDAG.*"]

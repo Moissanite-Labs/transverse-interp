@@ -1,0 +1,201 @@
+# Transverse Interp (`Moissanite-Labs/transverse-interp`)
+
+**Transverse Defect Tomography & Geometric Interpretability: Pure-`Init` Lean 4.36.0 Neural DAG Proofs, Controlled Superposition & Grokking Benchmarks, Guarded Real-LLM Causal Showdowns, and Base $\leftrightarrow$ Instruct Geometric Bridging.**
+
+This repository packages four independently verified, self-contained interpretability research arms from Moissanite Labs. Every module ships with deterministic offline verification, adversarial tamper controls, and strict reproducibility receipts — reporting **both verified theoretical/empirical wins and honestly falsified hypotheses** side by side with zero waivers and zero spin.
+
+---
+
+## Executive Scorecard (Verified Wins vs. Falsified Hypotheses)
+
+| Module | Scope | Verified Wins & Empirical Discoveries | Falsified Hypotheses & Failure Ceilings | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **[`theory-lean/`](theory-lean/)** *(Arm 1)* | Pure-`Init` Lean 4.36.0 DAG Core + `Decimal(96)` smooth/gated theory | **`191/191`** explicit Lean declarations live-audited (`packages=[]`, `0` Mathlib / `Classical.choice` / `sorryAx` / `bv_decide`); exact `Softplus`/`SiLU`/`GELU` 3rd-order depth separation & `SwiGLU`/`GeGLU` untied curl (`FD err <= 1e-26`); `6/6` gauge/boundary controls | Formal obstructions proved: `L=1` collapse, $\beta \to 0$ smooth washout, tied-block zero curl, clone-splitting blindness (`0th/1st/2nd` order), & `RMSNorm` Euler radial annihilation | **VERIFIED PASS** |
+| **[`superposition-grokking/`](superposition-grokking/)** *(Arm 2)* | Superposition ($d \in \{8,16,32\}$, $m/d \in \{2..8\}$) vs. SAEs + Grokking ($p \in \{97,113\}$) | Breaks linear rank wall at $m/d \in \{2,4\}$ (`d=16,m=64`: `4.00x` at **`253x` fewer FLOPs** than oracle-$m,k$ `TopK SAE`; `d=32,m=64`: `1.99x` at **`238x` fewer FLOPs**); **`0.996` F1** on dense isotropic inputs where SAEs collapse to `0.000`; $L=2$ vs $L=3$ twin AUC `1.000` (ReLU) / `0.915` (SwiGLU); `0` FP on linear & noisy nulls | **Crowding ceiling:** collapses at high density (`d=32,m=256`: `0.68x` vs `TopK SAE` `7.72x`); **Smooth bounded-$R$ ceiling:** `F1=0.000` at $R=2$ on `GELU`/`SiLU`/`SwiGLU` where sparse `TopK SAE` wins (`0.883`); SwiGLU requires 3rd-order $\Delta^2 \nabla F$; grokking strict Welch+flatness is **PARTIAL (`13/24` strict, `19/24` sep-only)** | **VERIFIED PARTIAL** |
+| **[`real-llm-tomography/`](real-llm-tomography/)** *(Arm 3)* | `7` guarded runs across `Inkling-2-Mini`, `Gemma-4-E2B-it`, `Qwen2.5-1.5B` Base/Instruct + quantized engines | **Observational separation PASS (`8/12`** strict AND vs BOTH `copy` & `shuffled`); **`Gemma-4-E2B` `20.4x` Henrici non-normality drop** across KV-sharing boundary (`L0..14` $\to$ `L15..34`, Holm `p=0.0020`); `Qwen2.5` Base$\to$Inst `loop_holonomy` (`cos=+0.664`, `p=0.0050`) & `d3_bending` (`cos=+0.780`, `p=0.0480`); `SiliQwen 2.0` BF16 parity (`r=0.948–0.975`); `Inkling` loop-pass IOI emergence (`+8.42` LD, `p=0.0030`) | **CAUSAL PAPER BAR FALSIFIED (`0` models cleared, `0` waivers):** **`EAP-IG` beats `TDT` on `9/9` native-model ablation AUC cells** (`0.884–0.945` vs `TDT_hyb` `0.792–0.936` & `TDT_pure` `0.623–0.919`); `EAP`/`HVP-AtP` dominate steering (`41.7–81.2%` vs `TDT_obl` `0–2.1%`); `SiliGemma V2` copy-contaminated; `Inkling` pass-4 Riccati globally non-specific *(see pending-audit `tr_eap` steering confound note below)* | **HONEST NEGATIVE (CAUSAL)** |
+| **[`platos-key-base-instruct/`](platos-key-base-instruct/)** *(Arm 3B)* | `Qwen2.5-1.5B` Base $\leftrightarrow$ Instruct geometric bridge & zero-shot grafting | **Two sharp empirical discoveries:** (1) **`mKNN(k=10)` strongly anti-correlates with functional counterfactual swap** across depth (`base->inst` $\rho_s = -0.7253$, `p_blk=0.0335`, `p_circ=0.0357`; `inst->base` $\rho_s = -0.6825$, `p_blk=0.0225`); (2) **Prefix-KV dominance:** last-token-only grafting gives `0.0%` self-swap across `L0..L19` while deep layers (`L22..L27`) recover `56.2–59.4%` | **Bridge & curl-tracking hypotheses FALSIFIED:** neither Procrustes `sR` (`R^2=0.944`) nor Oblique `P_obl` (`R^2=0.947`, which degenerated to `k_eff == m_eff` subspace Ridge on `56/56` fits) beat `Identity` (`R^2=0.962/0.966`) on shared-init weights; autocorrelation-adjusted inference (`ac1=0.964`, `n_eff=0.51`) fails; `0` curl/D3 predictors track bridge gaps; `l_val*` (`L13`/`L5`) gets `0.0%` factual swap | **HONEST NEGATIVE + 2 DISCOVERIES** |
+
+> [!IMPORTANT]
+> **Pending-Audit Steering Confound Disclosure (Active Arm 3C Follow-Up — Not Yet Sealed Here):**
+> In Arm 3 (`real-llm-tomography/`), `TDT_skew` appeared to reach `54.2%` IOI steering flips on `Qwen2.5-1.5B` Base and Instruct (still trailing `EAP` `62.5–81.2%`). Our active nested 4-fold inner-CV follow-up (**Arm 3C**, currently undergoing independent external audit and therefore not yet sealed into this repository) proved that this `54.2%` figure was a **train-split `tr_eap` anchor-selection confound**: strictly gradient-free curl steering (`TDT_curl` / `TDT_unsup`) collapses to **`2.1–8.3%`** on `Qwen2.5-1.5B` (indistinguishable from `Sym-J^TJ` `5.2–7.3%`, `CAA` `3.1–9.4%`, and `RandOrth` `3.1–6.2%`), whereas `EAP` retains **`56.2–71.9%`** (`Holm p = 0.0045`). Do not cite Arm 3's `54.2%` `TDT_skew` flip rate as a gradient-free curl win.
+
+---
+
+## 1. Formal Neural DAG Theory & Pure-`Init` Lean 4.36.0 Core (`theory-lean/`)
+
+- **Zero External Dependencies:** `leanprover/lean4:v4.36.0`, `"packages": []` in [`lake-manifest.json`](theory-lean/lean/lake-manifest.json).
+- **Complete Live Axiom Audit ([`VerifyAxioms.lean`](theory-lean/lean/VerifyAxioms.lean)):** `191 / 191` explicit source declarations (`structure`, `inductive`, `def`, `abbrev`, `theorem`) checked via isolated `/tmp` `lake build` + `#print axioms`: **`151` zero-axiom**, **`6` `propext`-only**, **`34` `propext + Quot.sound`**, **`0` `Classical.choice`**, **`0` `sorryAx`**, **`0` `ofReduceBool`/`trustCompiler`**.
+- **Modules:**
+  1. [`FieldQ.lean`](theory-lean/lean/TransverseDAG/FieldQ.lean) — Constructive `OrderedCharZeroField`, quotient rationals `QRat`, and pure-`Init` `Fin n` inner-product algebra.
+  2. [`DirectedDAGCumulant.lean`](theory-lean/lean/TransverseDAG/DirectedDAGCumulant.lean) — Parametric finite-`List` and arbitrary-depth/width series-parallel DAG (`SPNeuralDAG`) cumulant $\kappa_2$ sign laws (`series <= 0`, `parallel >= 0`), clone-splitting invariance, and acyclic `FiniteDAG` `(-1, 0, +1)` witness triple.
+  3. [`BilinearCurl.lean`](theory-lean/lean/TransverseDAG/BilinearCurl.lean) — Arbitrary-dimension antisymmetric Jacobian curl `jacCurl`, tied/scalar-potential zero-curl theorem, exact algebraic directional derivative and curl identity for bilinear gated blocks, collinearity collapse, hyperplane non-vanishing sufficiency, exact 2nd-difference cross-Hessian, and 3D rational witness.
+  4. [`GaugeObstructions.lean`](theory-lean/lean/TransverseDAG/GaugeObstructions.lean) — Exact 0th/1st/2nd-order clone-splitting blindness, `SwiGLU` value-vs-down gauge invariance vs. nonlinear gate symmetry breaking, projective/`RMSNorm` radial invariance, and Euler radial annihilation.
+- **High-Precision Analytic Verification (`Decimal(96)`):**
+  - `Softplus_beta` homotopy on `L2_w8` vs. `L3_4_4` twins: `4.124e+14x` depth separation at $\delta = 10^{-6}$, transfer function $\Phi_{\mathrm{SP}}(\eta)$ half-crossover $\eta_{1/2} = 1.052921$ (FD max error `9.77e-62`).
+  - Direct smooth activations (`Softplus`, `SiLU`, `GELU` at $\beta=1$): adversarial 1st+2nd-order matched `L2_adv` satisfies $\|D^3(0)\| \le 6.44 \times 10^{-76}$ while `L3_4_4` yields `6.53` / `26.11` / `66.48`.
+  - Multiplicatively gated `SwiGLU` & `GeGLU`: 0th/1st/2nd-order matched parallel-vs-serial twins separate cleanly at 3rd order ($\|D^3\| = 4.0118$, untied curl $\|D_{\mathrm{skew}}^{\mathrm{tan}}\|_F = 1.7694 / 2.0229$, surviving at $\beta = 10^{-6}$).
+
+---
+
+## 2. Superposition Past the Rank Wall & Grokking Tomography (`superposition-grokking/`)
+
+### 2A. Superposition Recovery ($m > d$, ReLU, 5 Held-Out Seeds)
+
+| Config `(d, m, m/d)` | `TDT 2nd-Order` F1 / $m_{\mathrm{rec}}/d$ / FLOPs | `TopK SAE` (Oracle $m,k$) F1 / $m_{\mathrm{rec}}/d$ / FLOPs | `L1 SAE` F1 | `Fourier-Stein` F1 | `1st-Ord J^TJ` / `OLS` / `PCA` F1 | Regime Verdict |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| `(8, 24, 3x)` | **`0.996`** / `3.00x` / `2.26e6` | `0.883` / `2.65x` / `6.19e8` | `0.075` | `0.422` | `0.000` / `0.000` / `0.000` | **TDT wins (`274x` fewer FLOPs)** |
+| `(16, 32, 2x)` | **`1.000`** / `2.00x` / `8.45e6` | `0.925` / `1.85x` / `2.23e9` | `0.894` | `0.414` | `0.000` / `0.000` / `0.000` | **TDT wins (`264x` fewer FLOPs)** |
+| `(16, 64, 4x)` | **`0.992`** / `4.00x` / `2.38e7` | `0.922` / `3.69x` / `6.02e9` | `0.025` | `0.251` | `0.000` / `0.000` / `0.000` | **TDT wins (`253x` fewer FLOPs)** |
+| `(16, 128, 8x)` | `0.548` / `3.05x` / `5.72e7` | **`0.898`** / **`7.19x`** / `1.60e10` | `0.000` | `0.084` | `0.000` / `0.000` / `0.000` | **TopK SAE wins (crowding)** |
+| `(32, 64, 2x)` | **`0.995`** / `1.99x` / `6.12e7` | `0.922` / `1.84x` / `1.46e10` | `0.941` | `0.256` | `0.000` / `0.000` / `0.000` | **TDT wins (`238x` fewer FLOPs)** |
+| `(32, 128, 4x)` | `0.672` / `2.04x` / `1.28e8` | **`0.938`** / **`3.75x`** / `3.36e10` | `0.312` | `0.087` | `0.000` / `0.000` / `0.000` | **TopK SAE wins (crowding)** |
+| `(32, 256, 8x)` | `0.155` / `0.68x` / `2.65e8` | **`0.965`** / **`7.72x`** / `7.33e10` | `0.000` | `0.015` | `0.000` / `0.000` / `0.000` | **TopK SAE wins (TDT collapses)** |
+| Dense $h \sim \mathcal{N}(0,I_8)$ | **`0.996`** / `3.00x` | `0.000` | `0.000` | `0.422` | `0.000` (PCA) | **TDT wins (SAEs collapse)** |
+| Smooth $R=2$ (`GELU`/`SiLU`/`SwiGLU`) | `0.000` | **`0.883`** | `0.075` | `0.000–0.127` | `0.000` | **TopK SAE wins (washout)** |
+
+- **OLS-Gain-Matched $L=2$ vs. $L=3$ Twins (10 pairs each):** Transverse bending ROC-AUC = **`1.000`** (`LOO=0.950`, ReLU), **`0.915`** (`LOO=0.800`, SwiGLU), **`0.670`** (`LOO=0.700`, GELU) vs. linear probe at chance (`0.500–0.580`).
+- **Linear & Noisy Gaussian Nulls:** **`0`** false-positive ridges across all `5` seeds.
+
+### 2B. Grokking Phase-Transition Tomography ($p \in \{97, 113\}$, 3 Seeds, 3 Controls)
+
+- All 4 `(arch, act)` grokking models generalize cleanly (`val acc = 0.969–1.000`) while all 12 control runs (`random_label`, `zero_wd`, `frozen_parallel`) fail to grok (`val acc <= 0.011`).
+- Strict two-sample Welch + sign-consistency + control-flatness (`|Delta_ctrl| <= 0.33 |Delta_grok|`, zero OR clauses) passes **`13/24` strict clauses** (`kappa_2`: `4/12`, `skew_tok`: `9/12`; separation-only without flatness: **`19/24`**). Specifically, `tx113_gelu` passes `3/3` controls on both `kappa2_block` and `skew_tok` (and `henrici_res`), whereas `frozen_parallel` violates neuron-norm $\kappa_2$ flatness on `mlp97`.
+
+---
+
+## 3. Real-LLM Tomography & Head-to-Head Causal Showdown (`real-llm-tomography/`)
+
+### 3.1 Component Ablation Faithfulness AUC (`[0, 1]`, Native Full-Whitebox Models)
+
+`EAP-IG` wins **`9 / 9`** native-model cells over both `TDT_hyb` (EAP + transverse reweighting) and strictly gradient-free `TDT_pure`:
+
+| Model | Task | `TDT_hyb` | `TDT_pure` | `EAP` | **`EAP-IG`** | `HVP-AtP` | `Sym-J^TJ` | `Mag` | `Random` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Gemma-4-E2B-it` | `ioi` | `0.9269` | `0.9189` | `0.9254` | **`0.9311`** | `0.8955` | `0.9221` | `0.9128` | `0.8408` |
+| `Gemma-4-E2B-it` | `induction` | `0.7915` | `0.6793` | `0.7837` | **`0.8839`** | `0.7690` | `0.4691` | `0.5291` | `0.6313` |
+| `Gemma-4-E2B-it` | `factual` | `0.9199` | `0.8365` | `0.9201` | **`0.9293`** | `0.9008` | `0.7806` | `0.8354` | `0.7884` |
+| `Qwen2.5-1.5B Base` | `ioi` | `0.8896` | `0.7630` | `0.8970` | `0.9404` | `0.8567` | **`0.9451`** | `0.8587` | `0.7686` |
+| `Qwen2.5-1.5B Base` | `induction` | `0.9291` | `0.6230` | `0.8955` | `0.9440` | `0.9375` | **`0.9448`** | `0.7986` | `0.7653` |
+| `Qwen2.5-1.5B Base` | `factual` | `0.9342` | `0.7559` | `0.9355` | **`0.9446`** | `0.9444` | `0.9440` | `0.8786` | `0.7842` |
+| `Qwen2.5-1.5B-Inst` | `ioi` | `0.8988` | `0.7231` | `0.8963` | **`0.9452`** | `0.9014` | **`0.9452`** | `0.8697` | `0.7827` |
+| `Qwen2.5-1.5B-Inst` | `induction` | `0.9171` | `0.6354` | `0.9002` | **`0.9452`** | `0.9263` | `0.9446` | `0.7977` | `0.7819` |
+| `Qwen2.5-1.5B-Inst` | `factual` | `0.9355` | `0.7494` | `0.9373` | `0.9454` | **`0.9455`** | `0.9448` | `0.8763` | `0.7830` |
+
+### 3.2 Verified Observational & Architectural Signals (Alongside Honest Localization Limits)
+
+- **Observational Separation:** `8/12` model-task cells separate from **both** `copy` and `shuffled` nulls (`|d| >= 0.8`, Holm `p < 0.01`); `Gemma-4-E2B` clears `3/3` tasks (`gate_up_comm`, `loop_holonomy`, `attn_mlp_lie`).
+- **Gemma-4 KV-Sharing Transition:** Across `L0..14` vs. `L15..34` on IOI, Henrici non-normality drops **`20.4x`** (`0.4240` $\to$ `0.0208`, layer-perm Holm `p = 0.0020`) and skew ratio drops `0.4131` $\to$ `0.0804` (`p = 0.0020`).
+- **Qwen2.5 Base vs. Instruct & `SiliQwen 2.0` (`.slqw`):** Post-training shift localizes in `loop_holonomy` (`cos = +0.6640`, Holm `p = 0.0050`) and `d3_bending` (`cos = +0.7803`, Holm `p = 0.0480`); `SiliQwen 2.0` preserves Instruct logit-diff correlation (`r = 0.9474–0.9753`).
+- **Inkling-2-Mini Loop-Pass Emergence:** Pass `1 -> 3` IOI logit-diff jumps **`+8.42`** (Holm `p = 0.0030` vs. `copy` `+0.01`), while pass-4 Riccati V2 damping is globally active on `copy` (`d_rho34 = -0.0561`, `p = 0.0010`).
+
+---
+
+## 4. Base $\leftrightarrow$ Instruct Geometric Bridge & "Plato's Key" (`platos-key-base-instruct/`)
+
+Testing Orthogonal Procrustes (`sR`), Ridge (`W_lin`), and Oblique Biorthogonal Spectral+Skew (`P_obl`) bridges across all `28` layers of `Qwen2.5-1.5B` Base $\leftrightarrow$ Instruct (`H = 1536`) yielded **three rigorous negative results** and **two sharp discoveries**:
+
+| Direction | `Identity` $R^2$ | `Procrustes (sR)` $R^2$ | `Ridge (W_lin)` $R^2$ | `Oblique (P_obl)` $R^2$ | `mKNN(k=10)` Peak (Swap) | Functional Swap Peak (`sR`/`P_obl`) | `mKNN` vs. Swap $\rho_s$ (`p_blk` / `p_circ`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `base_to_inst` | **`0.9618`** | `0.9444` | `0.9447` | `0.9475` *(56/56 `k=m`)* | `L1`: `0.9656` (`0.0%`) | `L24`: **`53.1%` / `53.1%`** | **`-0.7253`** (`0.0335` / `0.0357`) |
+| `inst_to_base` | **`0.9656`** | `0.9441` | `0.9407` | `0.9463` *(56/56 `k=m`)* | `L1`: `0.9656` (`0.0%`) | `L26`: **`56.2%` / `56.2%`** | **`-0.6825`** (`0.0225` / `0.1071`) |
+
+1. **Why Oblique Failed Here:** On shared-initialization Base $\leftrightarrow$ Instruct weights, `Identity` already explains `96.2–96.6%` of variance, `56/56` `P_obl` fits selected `rank_k_eff == m_eff` (collapsing to full-rank PCA-subspace Ridge rather than a strict `k < m` oblique projector), and strong depth autocorrelation (`ac1 = 0.964`, `n_eff = 0.51`) invalidates naive i.i.d. layer-wise tests.
+2. **Discovery 1 — `mKNN` Anti-Correlates with Causal Graftability:** Nearest-neighbor similarity (`mKNN`) peaks in early lexical layers (`L1 = 0.9656`) where counterfactual swap is `0.0%`, and declines precisely where functional task representations become graftable (`L24–L26`: `53.1–56.2%` factual swap).
+3. **Discovery 2 — Prefix-KV Dominance:** Replacing only the final token (`last_pos`) leaves recipient prefix KV intact above layer $l$, causing recipient attention to overwrite counterfactual edits across `L0..L19` (`0.0%` self-swap), whereas `L22..L27` recover `56.2–59.4%` factual self-swap.
+
+---
+
+## Energy Efficiency & Power Profile
+
+All GPU experiments (`real-llm-tomography/` and `platos-key-base-instruct/`) executed strictly 1 model per isolated worker process on a single laptop RTX 3080 (`8 GiB` VRAM, `peak VRAM <= 6.18 GiB`, worker post-teardown `alloc = 0 B`, parent post-exit `nvidia-smi = 2.0 MiB`) with 20 Hz timestamped NVML power and clock-throttle polling. Arm 1 (`theory-lean/`) and Arm 2 (`superposition-grokking/`) are strictly CPU-only (`0` GPU invocations; NVML telemetry: `Not recorded (CPU-only)`).
+
+> *Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).*
+
+| Module / Run | Peak VRAM (GiB) | Elapsed (s) | Avg Power (W) | Energy (Wh) | J/tok *(run denom)* | Peak Temp (°C) | Throttle Mask |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `real-llm-tomography` / `inkling_silqing` | `6.18` | `148.2` | `63.37` | `2.6086` | `1.52850` | `77.0` | `0x44d` |
+| `real-llm-tomography` / `inkling` (FormA) | `0.69` | `175.6` | `57.69` | `2.8143` | `0.69246` | `74.0` | `0x404` |
+| `real-llm-tomography` / `gemma4` (BF16) | `6.11` | `265.6` | `67.29` | `4.9640` | `0.04387` | `75.0` | `0x404` |
+| `real-llm-tomography` / `gemma4_siligemma` | `2.64` | `120.6` | `23.19` | `0.7770` | `1.10999` | `64.0` | `0x405` |
+| `real-llm-tomography` / `qwen_base` (BF16) | `4.05` | `143.6` | `73.95` | `2.9504` | `0.02775` | `77.0` | `0x404` |
+| `real-llm-tomography` / `qwen_inst` (BF16) | `4.05` | `143.2` | `73.98` | `2.9430` | `0.02768` | `75.0` | `0x404` |
+| `real-llm-tomography` / `qwen_siliqwen2` | `1.26` | `203.4` | `21.01` | `1.1870` | `2.54367` | `62.0` | `0x401` |
+| `platos-key-base-instruct` / `extract_base` | `3.18` | `33.4` | `66.63` | `0.6189` | `0.06148` | `76.0` | `0x404` |
+| `platos-key-base-instruct` / `extract_inst` | `3.18` | `35.9` | `64.86` | `0.6469` | `0.06426` | `73.0` | `0x404` |
+| `platos-key-base-instruct` / `graft_base_to_inst` | `3.25` | `90.1` | `76.93` | `1.9249` | `0.01524` | `80.0` | `0x4` |
+| `platos-key-base-instruct` / `graft_inst_to_base` | `3.25` | `90.8` | `76.48` | `1.9297` | `0.01528` | `78.0` | `0x4` |
+
+*(Per-stage denominators are logged verbatim inside each module's `REPORT.md` and `metrics_*.json`; `J/tok` is not cross-stage comparable between extraction and grafting sweeps.)*
+
+---
+
+## Repository Layout
+
+```text
+transverse-interp/
+├── theory-lean/                 # Arm 1: Pure-Init Lean 4.36.0 DAG Core (191 decls) + Decimal(96) verifier
+│   ├── lean/                    #   TransverseDAG/{FieldQ,DirectedDAGCumulant,BilinearCurl,GaugeObstructions}.lean + VerifyAxioms.lean
+│   ├── PROTOCOL.md              #   Locked mathematical protocol & acceptance gates
+│   ├── verify_theory.py         #   Pure-stdlib verifier (--check, --test, --generate)
+│   ├── verdict.json             #   Canonical machine-verified JSON receipt
+│   └── REPORT.md                #   Programmatically rendered Arm 1 report
+├── superposition-grokking/      # Arm 2: d in {8,16,32} superposition vs. SAE + p in {97,113} grokking
+│   ├── PROTOCOL.md              #   Locked benchmark protocol & Welch/flatness gates
+│   ├── verify_superposition_grokking.py  # CPU-only verifier (--check, --test, --rederive, full run)
+│   ├── verdict.json             #   Verbatim raw_2a/raw_2b arrays + derived statistical summaries
+│   └── REPORT.md                #   Programmatically rendered Arm 2 report
+├── real-llm-tomography/         # Arm 3: 7 guarded runs (Inkling-2-Mini, Gemma-4-E2B, Qwen2.5-1.5B + SiliQwen 2.0)
+│   ├── PROTOCOL.md              #   Locked LLM tomography & causal faithfulness protocol
+│   ├── verify_llm_tomography.py #   Offline CPU verifier (--check, --test, --cpu-selftest, --assemble)
+│   ├── metrics_*.json           #   7 real measured guarded GPU run receipts (zero weights/binaries)
+│   ├── verdict.json             #   Canonical derived verdict (honest negative causal outcome)
+│   └── REPORT.md                #   Programmatically rendered Arm 3 report
+├── platos-key-base-instruct/    # Arm 3B: Qwen2.5-1.5B Base <-> Instruct bridge, mKNN crossover & grafting
+│   ├── PROTOCOL.md              #   Locked geometric bridge & grafting protocol
+│   ├── verify_platos_key.py     #   Offline CPU verifier (--check, --test, --cpu-selftest, --assemble)
+│   ├── metrics_*.json           #   5 real measured GPU/CPU stage receipts
+│   ├── verdict.json             #   Canonical derived verdict + autocorrelation/rank diagnostics
+│   └── REPORT.md                #   Programmatically rendered Arm 3B report
+├── tests/
+│   └── test_repo_hygiene.py     # Zero-leak, zero-internal-ID, strict JSON, AST, & Lean pure-Init gate
+├── .github/workflows/
+│   ├── ci.yml                   # Lean 4.36.0 kernel replay + 3x isolated Python parity across all 4 arms
+│   └── codeql.yml               # Python & Actions static security analysis
+├── Makefile                     # One-command offline verification targets
+└── LICENSE                      # MIT License
+```
+
+---
+
+## Quickstart (CPU-Only Offline Verification)
+
+All four arms verify offline on CPU with zero downloaded model weights and zero GPU requirements:
+
+```bash
+# 1. Pure-stdlib repository hygiene & leak gate (3x isolated Python parity)
+make test-hygiene
+
+# 2. Pure-Init Lean 4.36.0 cold build, leanchecker --fresh replay, & 191-decl axiom audit
+make lean
+
+# 3. Arm 1: Live Lean 4.36.0 + Decimal(96) smooth/gated verification & 29 R5/tamper controls
+make verify-theory
+
+# 4. Arms 2, 3, & 3B: Offline CPU receipt re-derivation, R5 tamper controls, & self-tests
+#    (requires numpy, scipy, and CPU-only torch)
+PYTHON=python3 make verify-arms
+```
+
+---
+
+## Active Research & Roadmap
+
+See the open **Breakthrough & Roadmap Tracker** issue on this repository for:
+- **Arm 3C *(pending external audit)*:** Strictly nested inner-CV curl steering (confirming the `tr_eap` anchor confound) and true zero-shared-init cross-family bridging (`Gemma-4-E2B` $\leftrightarrow$ `Qwen2.5-1.5B`, where Orthogonal Procrustes drops to $R^2 = 0.21$ while Ridge reaches $R^2 = 0.936$, full-prefix grafting unlocks `95.1%` Qwen self-swap, and `mKNN` anti-correlation reproduces at $\rho_s = -0.777, p = 0.0005$).
+- **Arm 3D *(active)*:** Testing **Whitened / ZCA Procrustes** ($W_{\mathrm{white}} = \Sigma_Y^{1/2} R \Sigma_X^{-1/2}$) and **Readout-Weighted / Whitened Alignment** (`mKNN_white`, `CKA_readout`) across `Qwen2.5-1.5B`, `Gemma-4-E2B`, and `Inkling-2-Mini` to determine whether anisotropic spectrum whitening closes the cross-family `sR` $\to$ `W_lin` gap and flips `mKNN`'s negative correlation into a positive causal graftability predictor.
+
+---
+
+## License
+
+Licensed under the **MIT License**. See [`LICENSE`](LICENSE).

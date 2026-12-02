@@ -1,0 +1,26 @@
+SHELL := /bin/bash
+PYTHON ?= python3
+
+.PHONY: all lean test-hygiene test-theory verify-theory verify-arms clean
+
+all: test-hygiene verify-theory verify-arms
+
+lean:
+	@CUDA_VISIBLE_DEVICES="" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/run_checks.py --lean
+
+test-hygiene:
+	@CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/run_checks.py --test-hygiene
+
+test-theory:
+	@CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/run_checks.py --test-theory
+
+verify-theory:
+	@CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/run_checks.py --verify-theory
+
+verify-arms:
+	@CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/run_checks.py --verify-arms
+
+clean:
+	rm -rf theory-lean/lean/.lake __pycache__ tests/__pycache__ \
+		theory-lean/__pycache__ superposition-grokking/__pycache__ \
+		real-llm-tomography/__pycache__ platos-key-base-instruct/__pycache__

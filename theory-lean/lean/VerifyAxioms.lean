@@ -1,0 +1,211 @@
+/-
+SPDX-License-Identifier: MIT
+Live axiom audit for TransverseDAG (Pure-Init Lean 4.36.0 Neural DAG Core).
+One `#print axioms` line for every explicit source structure, inductive, def, abbrev,
+and theorem in the library (191 explicit declarations; kernel-generated projections and
+recursors inherit only their parent type's axioms).
+Permitted axioms: at most `propext` and `Quot.sound`
+(0 `sorryAx`, 0 `Classical.choice`, 0 `Lean.ofReduceBool`, 0 `Lean.ofReduceNat`,
+0 `Lean.trustCompiler`).
+-/
+
+import TransverseDAG
+
+-- TransverseDAG/FieldQ.lean
+#print axioms TransverseDAG.OrderedCharZeroField
+#print axioms TransverseDAG.OrderedCharZeroField.sub
+#print axioms TransverseDAG.OrderedCharZeroField.le
+#print axioms TransverseDAG.OrderedCharZeroField.ofNat
+#print axioms TransverseDAG.OrderedCharZeroField.add_zero
+#print axioms TransverseDAG.OrderedCharZeroField.neg_add
+#print axioms TransverseDAG.OrderedCharZeroField.mul_one
+#print axioms TransverseDAG.OrderedCharZeroField.right_distrib
+#print axioms TransverseDAG.OrderedCharZeroField.add_right_cancel
+#print axioms TransverseDAG.OrderedCharZeroField.mul_zero
+#print axioms TransverseDAG.OrderedCharZeroField.zero_mul
+#print axioms TransverseDAG.OrderedCharZeroField.neg_unique
+#print axioms TransverseDAG.OrderedCharZeroField.neg_zero
+#print axioms TransverseDAG.OrderedCharZeroField.neg_neg
+#print axioms TransverseDAG.OrderedCharZeroField.neg_add_distrib
+#print axioms TransverseDAG.OrderedCharZeroField.neg_mul
+#print axioms TransverseDAG.OrderedCharZeroField.mul_neg
+#print axioms TransverseDAG.OrderedCharZeroField.sub_self
+#print axioms TransverseDAG.OrderedCharZeroField.sub_eq_zero_of_eq
+#print axioms TransverseDAG.OrderedCharZeroField.eq_of_sub_eq_zero
+#print axioms TransverseDAG.OrderedCharZeroField.sub_ne_zero_of_ne
+#print axioms TransverseDAG.OrderedCharZeroField.neg_pos_of_lt_zero
+#print axioms TransverseDAG.OrderedCharZeroField.neg_lt_zero_of_pos
+#print axioms TransverseDAG.OrderedCharZeroField.neg_le_zero_of_nonneg
+#print axioms TransverseDAG.OrderedCharZeroField.ne_zero_of_pos
+#print axioms TransverseDAG.OrderedCharZeroField.inv_pos_of_pos
+#print axioms TransverseDAG.OrderedCharZeroField.sq_nonneg
+#print axioms TransverseDAG.OrderedCharZeroField.sq_pos_of_ne_zero
+#print axioms TransverseDAG.OrderedCharZeroField.mul_nonneg
+#print axioms TransverseDAG.OrderedCharZeroField.add_nonneg
+#print axioms TransverseDAG.OrderedCharZeroField.add_pos_of_pos_of_nonneg
+#print axioms TransverseDAG.OrderedCharZeroField.add_pos_of_nonneg_of_pos
+#print axioms TransverseDAG.OrderedCharZeroField.add_le_of_le_of_nonneg
+#print axioms TransverseDAG.OrderedCharZeroField.le_add_of_nonpos
+#print axioms TransverseDAG.OrderedCharZeroField.le_trans
+#print axioms TransverseDAG.OrderedCharZeroField.two_mul
+#print axioms TransverseDAG.OrderedCharZeroField.inv_one
+#print axioms TransverseDAG.OrderedCharZeroField.mul_ne_zero
+#print axioms TransverseDAG.OrderedCharZeroField.inv_mul_cancel
+#print axioms TransverseDAG.OrderedCharZeroField.inv_mul_eq
+#print axioms TransverseDAG.QFrac
+#print axioms TransverseDAG.QFrac.eqv
+#print axioms TransverseDAG.QFrac.den_int_pos
+#print axioms TransverseDAG.QFrac.den_int_ne_zero
+#print axioms TransverseDAG.QFrac.ofNat_mul_eq
+#print axioms TransverseDAG.QFrac.eqv_refl
+#print axioms TransverseDAG.QFrac.eqv_symm
+#print axioms TransverseDAG.QFrac.eqv_trans
+#print axioms TransverseDAG.QFrac.zero
+#print axioms TransverseDAG.QFrac.one
+#print axioms TransverseDAG.QFrac.add
+#print axioms TransverseDAG.QFrac.neg
+#print axioms TransverseDAG.QFrac.mul
+#print axioms TransverseDAG.QFrac.inv
+#print axioms TransverseDAG.QFrac.lt
+#print axioms TransverseDAG.QFrac.add_resp_left
+#print axioms TransverseDAG.QFrac.add_comm_eqv
+#print axioms TransverseDAG.QFrac.add_resp_right
+#print axioms TransverseDAG.QFrac.neg_resp
+#print axioms TransverseDAG.QFrac.mul_resp_left
+#print axioms TransverseDAG.QFrac.mul_comm_eqv
+#print axioms TransverseDAG.QFrac.mul_resp_right
+#print axioms TransverseDAG.QFrac.inv_resp
+#print axioms TransverseDAG.QFrac.lt_resp_left
+#print axioms TransverseDAG.QFrac.lt_resp_right
+#print axioms TransverseDAG.QRat
+#print axioms TransverseDAG.QRat.mk
+#print axioms TransverseDAG.qrat_exact
+#print axioms TransverseDAG.QRat.zero
+#print axioms TransverseDAG.QRat.one
+#print axioms TransverseDAG.QRat.add
+#print axioms TransverseDAG.QRat.neg
+#print axioms TransverseDAG.QRat.mul
+#print axioms TransverseDAG.QRat.inv
+#print axioms TransverseDAG.QRat.lt
+#print axioms TransverseDAG.qField
+#print axioms TransverseDAG.finSum
+#print axioms TransverseDAG.finSum_congr
+#print axioms TransverseDAG.finSum_zero
+#print axioms TransverseDAG.finSum_add
+#print axioms TransverseDAG.finSum_smul
+#print axioms TransverseDAG.finSum_neg
+#print axioms TransverseDAG.finSum_nonneg
+#print axioms TransverseDAG.finSum_pos_of_nonneg_exists
+#print axioms TransverseDAG.dotProd
+#print axioms TransverseDAG.sqNorm
+#print axioms TransverseDAG.dotProd_comm
+#print axioms TransverseDAG.dotProd_smul_left
+#print axioms TransverseDAG.dotProd_smul_right
+#print axioms TransverseDAG.dotProd_add_left
+#print axioms TransverseDAG.sqNorm_smul
+#print axioms TransverseDAG.sqNorm_nonneg
+#print axioms TransverseDAG.sqNorm_pos_of_ne_zero_coord
+
+-- TransverseDAG/DirectedDAGCumulant.lean
+#print axioms TransverseDAG.weightSum
+#print axioms TransverseDAG.firstMom
+#print axioms TransverseDAG.secondMom
+#print axioms TransverseDAG.centeredSqSum
+#print axioms TransverseDAG.expectation
+#print axioms TransverseDAG.secondExpect
+#print axioms TransverseDAG.variance
+#print axioms TransverseDAG.seriesKappa2
+#print axioms TransverseDAG.parallelKappa2
+#print axioms TransverseDAG.seriesC2
+#print axioms TransverseDAG.parallelC2
+#print axioms TransverseDAG.allWeightsNonneg
+#print axioms TransverseDAG.isConstantVal
+#print axioms TransverseDAG.hasNonDegenerateDev
+#print axioms TransverseDAG.sub_sq_expand
+#print axioms TransverseDAG.centeredSqSum_expand
+#print axioms TransverseDAG.variance_eq_second_minus_sq_mean
+#print axioms TransverseDAG.centeredSqSum_nonneg
+#print axioms TransverseDAG.centeredSqSum_pos_of_nondeg
+#print axioms TransverseDAG.firstMom_const
+#print axioms TransverseDAG.centeredSqSum_const
+#print axioms TransverseDAG.variance_nonneg
+#print axioms TransverseDAG.variance_pos_of_nondeg
+#print axioms TransverseDAG.variance_eq_zero_of_const
+#print axioms TransverseDAG.series_kappa2_sign_law
+#print axioms TransverseDAG.parallel_kappa2_sign_law
+#print axioms TransverseDAG.nondeg_of_two_distinct
+#print axioms TransverseDAG.DirectedEdge
+#print axioms TransverseDAG.FiniteDAG
+#print axioms TransverseDAG.FiniteDAG.edgeDist
+#print axioms TransverseDAG.SPNeuralDAG
+#print axioms TransverseDAG.SPNeuralDAG.kappa1
+#print axioms TransverseDAG.pairMeanK2
+#print axioms TransverseDAG.SPNeuralDAG.kappa2
+#print axioms TransverseDAG.SPNeuralDAG.isPureSeriesValid
+#print axioms TransverseDAG.SPNeuralDAG.isPureParallelValid
+#print axioms TransverseDAG.pairMeanK2_nonpos
+#print axioms TransverseDAG.pairMeanK2_nonneg
+#print axioms TransverseDAG.spDAG_pure_series_kappa2_nonpos
+#print axioms TransverseDAG.spDAG_pure_parallel_kappa2_nonneg
+#print axioms TransverseDAG.spDAG_strict_series_vs_parallel_shift
+#print axioms TransverseDAG.clone_split_cumulant_invariance
+#print axioms TransverseDAG.spDAG_clone_split_invariance
+#print axioms TransverseDAG.dagWeightedEntryQ
+#print axioms TransverseDAG.dagSeriesBottleneckQ
+#print axioms TransverseDAG.dagBalancedChainQ
+#print axioms TransverseDAG.dagResidualSkipQ
+#print axioms TransverseDAG.finiteDagSeriesWitnessQ
+#print axioms TransverseDAG.finiteDagSkipWitnessQ
+#print axioms TransverseDAG.directed_dag_cumulant_triple_witness
+
+-- TransverseDAG/BilinearCurl.lean
+#print axioms TransverseDAG.kronDelta
+#print axioms TransverseDAG.kronDelta_symm
+#print axioms TransverseDAG.jacCurl
+#print axioms TransverseDAG.curlBilinearForm
+#print axioms TransverseDAG.jacCurl_diag_zero
+#print axioms TransverseDAG.jacCurl_antisymm
+#print axioms TransverseDAG.jacCurl_zero_of_symm
+#print axioms TransverseDAG.curlBilinearForm_zero_of_symm
+#print axioms TransverseDAG.potentialResidualJac
+#print axioms TransverseDAG.scalar_potential_zero_curl
+#print axioms TransverseDAG.tiedMlpHessian
+#print axioms TransverseDAG.tiedMlpHessian_symm
+#print axioms TransverseDAG.tied_mlp_residual_zero_curl
+#print axioms TransverseDAG.bilinearGateMap
+#print axioms TransverseDAG.finSum_kronDelta_mul
+#print axioms TransverseDAG.bilinearGateJac
+#print axioms TransverseDAG.bilinearGate_directional_deriv_exact
+#print axioms TransverseDAG.wedge2
+#print axioms TransverseDAG.bilinearGate_curl_exact
+#print axioms TransverseDAG.bilinearGate_curl_zero_of_collinear
+#print axioms TransverseDAG.bilinearGate_curl_ne_zero_on_gate_hyperplane
+#print axioms TransverseDAG.bilinearGateCrossHessian
+#print axioms TransverseDAG.bilinearGate_crossDiff_exact
+#print axioms TransverseDAG.basisVec3Q
+#print axioms TransverseDAG.swiglu_vs_tied_curl_witness_q
+
+-- TransverseDAG/GaugeObstructions.lean
+#print axioms TransverseDAG.MlpNeuron
+#print axioms TransverseDAG.mlpOutput
+#print axioms TransverseDAG.mlpJac
+#print axioms TransverseDAG.mlpHess
+#print axioms TransverseDAG.neural_clone_splitting_gauge_obstruction
+#print axioms TransverseDAG.GatedNeuron
+#print axioms TransverseDAG.gatedBlockOutput
+#print axioms TransverseDAG.gatedBlockJac
+#print axioms TransverseDAG.rescaleGatedValue
+#print axioms TransverseDAG.rescaleGatedGate
+#print axioms TransverseDAG.swiglu_value_rescaling_gauge_exact
+#print axioms TransverseDAG.swiglu_gate_rescaling_breaks_gauge
+#print axioms TransverseDAG.siluQuadCoreQ
+#print axioms TransverseDAG.siluQuadCoreQ_nonhom_witness
+#print axioms TransverseDAG.projTensor
+#print axioms TransverseDAG.kronNat
+#print axioms TransverseDAG.kronNat_eq
+#print axioms TransverseDAG.kronNat_ne
+#print axioms TransverseDAG.projTensorGrad
+#print axioms TransverseDAG.projTensor_radial_invariant
+#print axioms TransverseDAG.finSum_kron_mul
+#print axioms TransverseDAG.projTensor_euler_radial_annihilation
+#print axioms TransverseDAG.radial_norm_composition_blindness
