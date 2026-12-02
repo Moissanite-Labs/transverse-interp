@@ -2,7 +2,7 @@
 
 **Transverse Defect Tomography & Geometric Interpretability: Pure-`Init` Lean 4.36.0 Neural DAG Proofs, Controlled Superposition & Grokking Benchmarks, Guarded Real-LLM Causal Showdowns, and Base $\leftrightarrow$ Instruct Geometric Bridging.**
 
-This repository packages four independently verified, self-contained interpretability research arms from Moissanite Labs. Every module ships with deterministic offline verification, adversarial tamper controls, and strict reproducibility receipts — reporting **both verified theoretical/empirical wins and honestly falsified hypotheses** side by side with zero waivers and zero spin.
+This repository packages five independently verified, self-contained interpretability research arms from Moissanite Labs. Every module ships with deterministic offline verification, adversarial tamper controls, and strict reproducibility receipts — reporting **both verified theoretical/empirical wins and honestly falsified hypotheses** side by side with zero waivers and zero spin.
 
 ---
 
@@ -14,6 +14,7 @@ This repository packages four independently verified, self-contained interpretab
 | **[`superposition-grokking/`](superposition-grokking/)** *(Arm 2)* | Superposition ($d \in \{8,16,32\}$, $m/d \in \{2..8\}$) vs. SAEs + Grokking ($p \in \{97,113\}$) | Breaks linear rank wall at $m/d \in \{2,4\}$ (`d=16,m=64`: `4.00x` at **`253x` fewer FLOPs** than oracle-$m,k$ `TopK SAE`; `d=32,m=64`: `1.99x` at **`238x` fewer FLOPs**); **`0.996` F1** on dense isotropic inputs where SAEs collapse to `0.000`; $L=2$ vs $L=3$ twin AUC `1.000` (ReLU) / `0.915` (SwiGLU); `0` FP on linear & noisy nulls | **Crowding ceiling:** collapses at high density (`d=32,m=256`: `0.68x` vs `TopK SAE` `7.72x`); **Smooth bounded-$R$ ceiling:** `F1=0.000` at $R=2$ on `GELU`/`SiLU`/`SwiGLU` where sparse `TopK SAE` wins (`0.883`); SwiGLU requires 3rd-order $\Delta^2 \nabla F$; grokking strict Welch+flatness is **PARTIAL (`13/24` strict, `19/24` sep-only)** | **VERIFIED PARTIAL** |
 | **[`real-llm-tomography/`](real-llm-tomography/)** *(Arm 3)* | `7` guarded runs across `Inkling-2-Mini`, `Gemma-4-E2B-it`, `Qwen2.5-1.5B` Base/Instruct + quantized engines | **Observational separation PASS (`8/12`** strict AND vs BOTH `copy` & `shuffled`); **`Gemma-4-E2B` `20.4x` Henrici non-normality drop** across KV-sharing boundary (`L0..14` $\to$ `L15..34`, Holm `p=0.0020`); `Qwen2.5` Base$\to$Inst `loop_holonomy` (`cos=+0.664`, `p=0.0050`) & `d3_bending` (`cos=+0.780`, `p=0.0480`); `SiliQwen 2.0` BF16 parity (`r=0.948–0.975`); `Inkling` loop-pass IOI emergence (`+8.42` LD, `p=0.0030`) | **CAUSAL PAPER BAR FALSIFIED (`0` models cleared, `0` waivers):** **`EAP-IG` beats `TDT` on `9/9` native-model ablation AUC cells** (`0.884–0.945` vs `TDT_hyb` `0.792–0.936` & `TDT_pure` `0.623–0.919`); `EAP`/`HVP-AtP` dominate steering (`41.7–81.2%` vs `TDT_obl` `0–2.1%`); `SiliGemma V2` copy-contaminated; `Inkling` pass-4 Riccati globally non-specific *(see pending-audit `tr_eap` steering confound note below)* | **HONEST NEGATIVE (CAUSAL)** |
 | **[`platos-key-base-instruct/`](platos-key-base-instruct/)** *(Arm 3B)* | `Qwen2.5-1.5B` Base $\leftrightarrow$ Instruct geometric bridge & zero-shot grafting | **Two sharp empirical discoveries:** (1) **`mKNN(k=10)` strongly anti-correlates with functional counterfactual swap** across depth (`base->inst` $\rho_s = -0.7253$, `p_blk=0.0335`, `p_circ=0.0357`; `inst->base` $\rho_s = -0.6825$, `p_blk=0.0225`); (2) **Prefix-KV dominance:** last-token-only grafting gives `0.0%` self-swap across `L0..L19` while deep layers (`L22..L27`) recover `56.2–59.4%` | **Bridge & curl-tracking hypotheses FALSIFIED:** neither Procrustes `sR` (`R^2=0.944`) nor Oblique `P_obl` (`R^2=0.947`, which degenerated to `k_eff == m_eff` subspace Ridge on `56/56` fits) beat `Identity` (`R^2=0.962/0.966`) on shared-init weights; autocorrelation-adjusted inference (`ac1=0.964`, `n_eff=0.51`) fails; `0` curl/D3 predictors track bridge gaps; `l_val*` (`L13`/`L5`) gets `0.0%` factual swap | **HONEST NEGATIVE + 2 DISCOVERIES** |
+| **[`gl-gauge-theory/`](gl-gauge-theory/)** *(Arm 4)* | Pure-`Init` Lean 4.36.0 `GL(d)` Gauge, Hankel Rank, & Kronecker Spectral Theory + exact-`Fraction` verifier | **`315/315`** explicit Lean declarations (`220` theorems) live-audited (`packages=[]`, `185 []`, `23 [propext]`, `1 [Quot.sound]`, `106 [propext, Quot.sound]`; `657/657` full-env `Lean.collectAxioms`, `0` `Classical.choice`/`sorryAx`); quantitative scaled `O(d)` Procrustes lower bound vs. whitened recovery & `qField` isotropic 1-NN (`mKNN`) inversion witness; constructive Vandermonde/periodic/direct-sum Hankel lower bounds (`4+8=12`); arbitrary-dimension Walsh–Hadamard & Kronecker `Fourier x Walsh` PMI diagonalization; `4/4` exact-`Q` oracles & `27/27` tamper controls | Strict finite-dimensional algebraic scope over `OrderedCharZeroField`/`QRat`; repeated-node sharpness boundary (`rank <= 1`, exact rank `1` when `m >= 1` and total weight `!= 0`, including `lam = 0`); SVD factors are hypotheses in the Procrustes lift; zero empirical LLM benchmark claims inside the formal package | **VERIFIED PASS** |
 
 > [!IMPORTANT]
 > **Pending-Audit Steering Confound Disclosure (Active Arm 3C Follow-Up — Not Yet Sealed Here):**
@@ -105,9 +106,22 @@ Testing Orthogonal Procrustes (`sR`), Ridge (`W_lin`), and Oblique Biorthogonal 
 
 ---
 
+## 5. Pure-`Init` Lean 4.36.0 `GL(d)` Gauge, Hankel Rank, & Kronecker Spectral Theory (`gl-gauge-theory/`)
+
+- **Zero External Dependencies:** `leanprover/lean4:v4.36.0`, `"packages": []` in [`lake-manifest.json`](gl-gauge-theory/lean/lake-manifest.json) (Apache-2.0, see [`gl-gauge-theory/LICENSE`](gl-gauge-theory/LICENSE)).
+- **Complete Live Axiom Audit ([`VerifyAxioms.lean`](gl-gauge-theory/lean/VerifyAxioms.lean)):** `315 / 315` explicit source declarations (`220` theorems, `44` core theorems) live-checked via isolated `/tmp` `lake build` + `#print axioms` + full compiled-environment `Lean.collectAxioms` (`657/657` constants, `0` unaudited, `0` forbidden): **`185` zero-axiom**, **`23` `propext`-only**, **`1` `Quot.sound`-only**, **`106` `propext + Quot.sound`**, **`0` `Classical.choice`**, **`0` `sorryAx`**, **`0` `ofReduceBool`/`trustCompiler`**.
+- **Modules:**
+  1. [`FieldQ.lean`](gl-gauge-theory/lean/GLGaugeTheory/FieldQ.lean) (`169` decls, `127` theorems) — Constructive `OrderedCharZeroField`, zero-choice `QRat := Quot QFrac.eqv`, `finSum`, inner products, and `Mat F m n` orthogonal Frobenius invariance.
+  2. [`BilinearGLGaugeObstruction.lean`](gl-gauge-theory/lean/GLGaugeTheory/BilinearGLGaugeObstruction.lean) (`37` decls, `22` theorems) — Exact `GL(d)` dual/left readout invariance `(W A)(W' A^{-T})^T = W W'^T`, Gram PSD vs. indefinite sign-flip obstruction, diagonal balance collapse to `O(d)`, arbitrary-dimension unscaled and scaled `O(d)` Procrustes lower bounds (`2 ||s R - A||_F^2 >= (sigma_p - sigma_q)^2`) lifted to SVD gauges vs. zero-error oblique/whitened quotient recovery, and parametric + concrete `qField` isotropic 1-NN inversion (`mKNN` mechanism witness) vs. readout-pullback sensitivity separation.
+  3. [`HankelRankLowerBound.lean`](gl-gauge-theory/lean/GLGaugeTheory/HankelRankLowerBound.lean) (`40` decls, `26` theorems) — Constructive zero-choice rank-nullity left-kernel theorem, factor dimension lower bound (`m <= d`), Vandermonde/exponential Hankel lower bound vs. repeated-node `rank <= 1` sharpness boundary, periodic mod-`P` character-count lower bound (`P <= d`), and nonergodic direct-sum rank additivity (`P = 4 oplus P = 8 -> d >= 12`).
+  4. [`KroneckerWalshSpectral.lean`](gl-gauge-theory/lean/GLGaugeTheory/KroneckerWalshSpectral.lean) (`69` decls, `45` theorems) — Arbitrary-dimension Boolean Walsh–Hadamard orthogonality/inversion/Parseval, binary-spin factorization, `K_attr`/`J_attr` Walsh spectra, Kronecker `Fourier x Walsh` orthogonality/Parseval, combined seasonal x binary-attribute PMI eigenvector diagonalization (Karkada et al., `arXiv:2602.15029v3`, Thm 5), and concrete `Fourier_4 x Walsh_d` eigenbasis instantiation.
+- **Exact-`Fraction` Verifier (`verify_gl_gauge.py`):** Zero-float, zero-`/` AST-audited verifier with `4/4` exact-`Q` scientific oracles and `27/27` negative/tamper controls passing with `3x -I` byte-identical parity (`python3 -I -B verify_gl_gauge.py --standalone --check --test`).
+
+---
+
 ## Energy Efficiency & Power Profile
 
-All GPU experiments (`real-llm-tomography/` and `platos-key-base-instruct/`) executed strictly 1 model per isolated worker process on a single laptop RTX 3080 (`8 GiB` VRAM, `peak VRAM <= 6.18 GiB`, worker post-teardown `alloc = 0 B`, parent post-exit `nvidia-smi = 2.0 MiB`) with 20 Hz timestamped NVML power and clock-throttle polling. Arm 1 (`theory-lean/`) and Arm 2 (`superposition-grokking/`) are strictly CPU-only (`0` GPU invocations; NVML telemetry: `Not recorded (CPU-only)`).
+All GPU experiments (`real-llm-tomography/` and `platos-key-base-instruct/`) executed strictly 1 model per isolated worker process on a single laptop RTX 3080 (`8 GiB` VRAM, `peak VRAM <= 6.18 GiB`, worker post-teardown `alloc = 0 B`, parent post-exit `nvidia-smi = 2.0 MiB`) with 20 Hz timestamped NVML power and clock-throttle polling. Arm 1 (`theory-lean/`), Arm 2 (`superposition-grokking/`), and Arm 4 (`gl-gauge-theory/`) are strictly CPU-only (`0` GPU invocations; NVML telemetry: `Not recorded (CPU-only)`).
 
 > *Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).*
 
@@ -156,6 +170,13 @@ transverse-interp/
 │   ├── metrics_*.json           #   5 real measured GPU/CPU stage receipts
 │   ├── verdict.json             #   Canonical derived verdict + autocorrelation/rank diagnostics
 │   └── REPORT.md                #   Programmatically rendered Arm 3B report
+├── gl-gauge-theory/             # Arm 4: Pure-Init Lean 4.36.0 GL(d) Gauge/Hankel/Walsh (315 decls, Apache-2.0)
+│   ├── lean/                    #   GLGaugeTheory/{FieldQ,BilinearGLGaugeObstruction,HankelRankLowerBound,KroneckerWalshSpectral}.lean + VerifyAxioms.lean
+│   ├── verify_gl_gauge.py       #   Zero-float exact-Fraction verifier (--standalone --check --test, 27 tamper controls)
+│   ├── STAGE1_VERDICT.json      #   Canonical machine-verified standalone JSON receipt
+│   ├── STAGE1_REPORT.md         #   Programmatically rendered standalone verification report
+│   ├── README.md                #   Package documentation & references
+│   └── LICENSE                  #   Apache License 2.0
 ├── tests/
 │   └── test_repo_hygiene.py     # Zero-leak, zero-internal-ID, strict JSON, AST, & Lean pure-Init gate
 ├── .github/workflows/
@@ -169,19 +190,22 @@ transverse-interp/
 
 ## Quickstart (CPU-Only Offline Verification)
 
-All four arms verify offline on CPU with zero downloaded model weights and zero GPU requirements:
+All five arms verify offline on CPU with zero downloaded model weights and zero GPU requirements:
 
 ```bash
 # 1. Pure-stdlib repository hygiene & leak gate (3x isolated Python parity)
 make test-hygiene
 
-# 2. Pure-Init Lean 4.36.0 cold build, leanchecker --fresh replay, & 191-decl axiom audit
+# 2. Pure-Init Lean 4.36.0 cold build, leanchecker --fresh replay, & 191+315-decl axiom audits
 make lean
 
 # 3. Arm 1: Live Lean 4.36.0 + Decimal(96) smooth/gated verification & 29 R5/tamper controls
 make verify-theory
 
-# 4. Arms 2, 3, & 3B: Offline CPU receipt re-derivation, R5 tamper controls, & self-tests
+# 4. Arm 4: Live Lean 4.36.0 GL(d) Gauge/Hankel/Kronecker verification & 27 tamper controls
+make verify-gl-gauge
+
+# 5. Arms 2, 3, & 3B: Offline CPU receipt re-derivation, R5 tamper controls, & self-tests
 #    (requires numpy, scipy, and CPU-only torch)
 PYTHON=python3 make verify-arms
 ```
@@ -198,4 +222,6 @@ See the open **Breakthrough & Roadmap Tracker** issue on this repository for:
 
 ## License
 
-Licensed under the **MIT License**. See [`LICENSE`](LICENSE).
+The repository root, verification harness, and Arms 1–3B (`theory-lean/`, `superposition-grokking/`, `real-llm-tomography/`, `platos-key-base-instruct/`, `tests/`) are licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
+
+The self-contained Arm 4 formal package (`gl-gauge-theory/`) is licensed under the **Apache License, Version 2.0** (`SPDX-License-Identifier: Apache-2.0`; see [`gl-gauge-theory/LICENSE`](gl-gauge-theory/LICENSE)), which is permissively compatible with the MIT-licensed repository components and preserves the package's upstream license verbatim.

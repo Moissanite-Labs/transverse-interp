@@ -151,7 +151,27 @@ def run_hygiene_check() -> dict[str, object]:
         if len(ax_lines) != 191:
             failures.append(f"lean_verify_axioms_count:{len(ax_lines)}!=191")
 
-    # Verify all 4 sealed arm directories & core files exist
+    # Verify GLGaugeTheory Pure-Init manifest & 315 #print axioms lines
+    gl_manifest_p = REPO_ROOT / "gl-gauge-theory" / "lean" / "lake-manifest.json"
+    if not gl_manifest_p.is_file():
+        failures.append("missing:gl-gauge-theory/lean/lake-manifest.json")
+    else:
+        gl_mf = json.loads(gl_manifest_p.read_text(encoding="utf-8"))
+        if gl_mf.get("packages") != []:
+            failures.append(f"gl_lean_nonempty_packages:{gl_mf.get('packages')}")
+
+    gl_verify_ax_p = REPO_ROOT / "gl-gauge-theory" / "lean" / "VerifyAxioms.lean"
+    if not gl_verify_ax_p.is_file():
+        failures.append("missing:gl-gauge-theory/lean/VerifyAxioms.lean")
+    else:
+        gl_ax_lines = [
+            ln for ln in gl_verify_ax_p.read_text(encoding="utf-8").splitlines()
+            if ln.strip().startswith("#print axioms ")
+        ]
+        if len(gl_ax_lines) != 315:
+            failures.append(f"gl_lean_verify_axioms_count:{len(gl_ax_lines)}!=315")
+
+    # Verify all 5 sealed arm directories & core files exist
     required_files = (
         "README.md",
         "LICENSE",
@@ -160,6 +180,11 @@ def run_hygiene_check() -> dict[str, object]:
         "theory-lean/verify_theory.py",
         "theory-lean/verdict.json",
         "theory-lean/REPORT.md",
+        "gl-gauge-theory/LICENSE",
+        "gl-gauge-theory/README.md",
+        "gl-gauge-theory/verify_gl_gauge.py",
+        "gl-gauge-theory/STAGE1_VERDICT.json",
+        "gl-gauge-theory/STAGE1_REPORT.md",
         "superposition-grokking/PROTOCOL.md",
         "superposition-grokking/verify_superposition_grokking.py",
         "superposition-grokking/verdict.json",

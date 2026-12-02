@@ -1,0 +1,209 @@
+{
+  "schema": "gl_gauge_theory_stage1_verdict.v1",
+  "track": null,
+  "experiment": null,
+  "arm": "GLGaugeTheory",
+  "novelty_tag": "N1",
+  "execution_mode": "CPU_ONLY",
+  "axiom_verification_mode": "live_lean_isolated_tmp",
+  "anchor_mode": "standalone",
+  "gate_verification_scope": {
+    "in_script_gates": [
+      "G1_live_pure_init_lean_axioms",
+      "G2_bilinear_gl_gauge_procrustes_mknn",
+      "G3_vandermonde_periodic_hankel_rank",
+      "G4_kronecker_fourier_walsh_thm5",
+      "G5_r5_controls_and_hygiene"
+    ],
+    "external_cli_gates_required": [
+      "3x -I bit-identical parity (-I -B, -I -O -B, -I -B -W error) on --standalone --check --test"
+    ]
+  },
+  "overall_pass": true,
+  "anchors": {
+    "mode": "standalone",
+    "parent_anchors_verified": false,
+    "parent_protocol_sha256": null,
+    "parent_literature_sha256": null,
+    "protocol_addendum_sha256": null
+  },
+  "kill_gates": {
+    "G1_live_pure_init_lean_axioms": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Isolated /tmp Lean 4.36.0 build (packages=[]) + 1-to-1 VerifyAxioms.lean <= [propext, Quot.sound] + full-env Lean.collectAxioms parity, 0 Classical.choice/sorryAx/native_decide"
+    },
+    "G2_bilinear_gl_gauge_procrustes_mknn": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Exact GL(d) readout invariance, quantitative scaled O(d) Procrustes lower bound 2||sR-A||_F^2 >= (s_p-s_q)^2 vs whitened 0-error recovery, and isotropic 1-NN inversion (mKNN mechanism witness) vs readout-pullback separation"
+    },
+    "G3_vandermonde_periodic_hankel_rank": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Constructive rank-nullity factor lower bound, Vandermonde/exponential Hankel rank m<=d (with repeated-node rank<=1 sharpness boundary), periodic mod-P and direct-sum P=4+8=12 lower bounds"
+    },
+    "G4_kronecker_fourier_walsh_thm5": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Exact Fourier x Walsh orthogonality, Parseval identity over exact rationals/integers, and Karkada et al. (arXiv:2602.15029v3) Thm 5 combined PMI eigenvector diagonalization and Fourier_4 x Walsh_d eigenbasis"
+    },
+    "G5_r5_controls_and_hygiene": {
+      "status": "PASS",
+      "scope": "in_script_plus_external_cli_gates_required",
+      "requirement": "Domain-valid R5 scientific controls + O_NOFOLLOW/strict JSON/AST hygiene (0 .lake/__pycache__/ELF/CRLF/bare asserts/ast.Div); external 3x -I parity required"
+    }
+  },
+  "lean_static_audit": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "lakefile": {
+      "name": "GLGaugeTheory",
+      "version": "0.1.0",
+      "keys": [
+        "defaultTargets",
+        "globs",
+        "lean_lib",
+        "license",
+        "name",
+        "version"
+      ],
+      "license": "Apache-2.0"
+    },
+    "manifest_packages_count": 0,
+    "lean_files_count": 6,
+    "total_explicit_decls": 315,
+    "total_theorems": 220,
+    "core_theorems_verified_count": 44,
+    "per_module_counts": {
+      "GLGaugeTheory/FieldQ.lean": {
+        "decl_count": 169,
+        "theorem_count": 127
+      },
+      "GLGaugeTheory/BilinearGLGaugeObstruction.lean": {
+        "decl_count": 37,
+        "theorem_count": 22
+      },
+      "GLGaugeTheory/HankelRankLowerBound.lean": {
+        "decl_count": 40,
+        "theorem_count": 26
+      },
+      "GLGaugeTheory/KroneckerWalshSpectral.lean": {
+        "decl_count": 69,
+        "theorem_count": 45
+      }
+    }
+  },
+  "lean_live_audit": {
+    "lake_build_rc": 0,
+    "verify_axioms_rc": 0,
+    "audited_decls": 315,
+    "zero_axiom_decls": 185,
+    "propext_only_decls": 23,
+    "quot_sound_only_decls": 1,
+    "propext_and_quot_sound_decls": 106,
+    "classical_choice_count": 0,
+    "sorry_ax_count": 0,
+    "reduce_bool_or_compiler_count": 0,
+    "full_env_constants_audited": 657,
+    "full_env_unaudited_decls": 0,
+    "full_env_forbidden_axioms": 0
+  },
+  "exact_q_oracles": {
+    "bilinear_gl_gauge": {
+      "gl3_dual_readout_frob_sq_err": "0",
+      "gl2_oblique_quotient_frob_sq_err": "0",
+      "scaled_o2_procrustes_tight_min_2x_frob_sq": "9",
+      "o2_grid_samples_checked": 144,
+      "iso_sq_dist_orig_p0_p1_vs_p2": [
+        "1",
+        "4"
+      ],
+      "iso_sq_dist_gauged_p0_p1_vs_p2": [
+        "16",
+        "4"
+      ],
+      "readout_pullback_preserved": true,
+      "false_positive_w3_readout_frob_sq_err": "4",
+      "false_positive_w3_indefinite_e1_form": "-1"
+    },
+    "hankel_rank": {
+      "exp_hankel_3_rank": 3,
+      "exp_hankel_5_rank": 5,
+      "periodic_p4_rank": 4,
+      "periodic_p8_rank": 8,
+      "direct_sum_p4_oplus_p8_rank": 12
+    },
+    "kronecker_walsh": {
+      "dimension_4x2pow3": 32,
+      "orthogonal_pairs_verified": 1024,
+      "parseval_exact_energy": "40840",
+      "circ4_params": [
+        "5",
+        "2",
+        "1"
+      ],
+      "circ4_eigs": [
+        "10",
+        "4",
+        "4",
+        "2"
+      ],
+      "thm5_eigenmodes_verified": 32,
+      "thm5_nonzero_principal_modes": 7,
+      "thm5_structural_zero_cross_and_higher_modes": 25,
+      "thm5_total_zero_eigenvalue_modes": 25
+    }
+  },
+  "r5_scientific_controls": {
+    "R5_S1_isotropic_o2_zero_err": {
+      "pass": true,
+      "procrustes_frob_sq": "0",
+      "iso_sq_dists": [
+        "1",
+        "4"
+      ]
+    },
+    "R5_S2_balance_collapse": {
+      "pass": true,
+      "aniso_balance_defect_frob_sq": "65025/256",
+      "orth_balance_defect_frob_sq": "0"
+    },
+    "R5_S3_repeated_node_hankel_rank_collapse": {
+      "pass": true,
+      "collapsed_rank": 1
+    },
+    "R5_S4_non_orthogonal_parseval_defect": {
+      "pass": true,
+      "parseval_energy_defect": "-2"
+    }
+  },
+  "hygiene": {
+    "source_files_checked": 12,
+    "ast_nodes_scanned": 23004,
+    "lake_dirs": 0,
+    "pycache_dirs": 0,
+    "elf_binaries": 0,
+    "crlf_files": 0,
+    "bare_asserts": 0,
+    "leaks": 0
+  },
+  "file_sha256": {
+    "lean_sources": {
+      "GLGaugeTheory.lean": "5b0d09ae64a5b7447d0a4b031d84aa57dd20f534b3326c7ac23f16013ebc8531",
+      "GLGaugeTheory/FieldQ.lean": "03e0b36066bb3c066752e3e8c88ae500dc25894cd789e01061b84758bdb0774c",
+      "GLGaugeTheory/BilinearGLGaugeObstruction.lean": "c04d08d96dc24cdb1a4b0593cffd97f97f20c299617786897f192d7ef1ec8961",
+      "GLGaugeTheory/HankelRankLowerBound.lean": "111b5839e5531edfa41c59d4541360e73cf52334a71eedf262cf893e35c00e45",
+      "GLGaugeTheory/KroneckerWalshSpectral.lean": "78d321c43c00fff83f6d1e7195a63383800184fd52cbf25e15b8adc3e4498ae1",
+      "VerifyAxioms.lean": "90873fb5a13927a400893f65e751d4234b0ebfaab90fb3bc7b4655410685cc37"
+    },
+    "package_and_verifier": {
+      "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+      "lakefile.toml": "e0e5a65a8aac7ef61cbaec7783b63a8eca6159bb03301bca1ad2c1c6b2a06c7b",
+      "lake-manifest.json": "5416e07520aae780e8ad0a2c0684a8a97e3c1e5d33c3f16d70cc204fcb8f6c89",
+      "LICENSE": "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c",
+      "README.md": "bd8ac525d0c7f9ebf83e683336296997d7617c3d971d0ca48a3d7f5c5b3b12e0",
+      "verify_gl_gauge.py": "1ef450781f01fcd27954bf29019c7047a0c3b771757da14d22ac23bc69ac5402"
+    }
+  },
+  "payload_sha256": "899d303950b95f68998e66a53563671c209b3b6cd4baf12731a54d5902ac1db7"
+}

@@ -56,30 +56,21 @@ def _run_3mode(script_rel: str, args: list[str], extra_env: dict[str, str] | Non
     return outputs[0]
 
 
-def cmd_lean() -> int:
-    home = os.path.expanduser("~")
-    clean_path = f"{home}/.elan/bin:/usr/local/bin:/usr/bin:/bin:" + os.environ.get("PATH", "")
-    env = {
-        "PATH": clean_path,
-        "HOME": home,
-        "CUDA_VISIBLE_DEVICES": "",
-        "OPENBLAS_NUM_THREADS": "1",
-        "OMP_NUM_THREADS": "1",
-    }
-    with tempfile.TemporaryDirectory(prefix="transverse_dag_lean_") as td:
+def _verify_lean_package(rel_dir: str, lib_name: str, expected_axioms: int, env: dict[str, str]) -> int:
+    with tempfile.TemporaryDirectory(prefix=f"{lib_name.lower()}_lean_") as td:
         dst = Path(td) / "lean"
-        shutil.copytree(REPO_ROOT / "theory-lean" / "lean", dst)
+        shutil.copytree(REPO_ROOT / rel_dir, dst)
 
-        print("==> Building TransverseDAG in isolated Lean 4.36.0 workspace...")
+        print(f"==> Building {lib_name} in isolated Lean 4.36.0 workspace...")
         r1 = subprocess.run(["lake", "build"], cwd=str(dst), env=env, capture_output=True, text=True)
         sys.stdout.write(r1.stdout + r1.stderr)
         if r1.returncode != 0 or "warning:" in (r1.stdout + r1.stderr).lower():
-            sys.stderr.write("ERROR: Lean build failed or emitted warnings.\n")
+            sys.stderr.write(f"ERROR: {lib_name} Lean build failed or emitted warnings.\n")
             return 1
 
-        print("==> Replaying kernel environment via leanchecker --fresh TransverseDAG...")
+        print(f"==> Replaying kernel environment via leanchecker --fresh {lib_name}...")
         r2 = subprocess.run(
-            ["lake", "env", "leanchecker", "--fresh", "TransverseDAG"],
+            ["lake", "env", "leanchecker", "--fresh", lib_name],
             cwd=str(dst),
             env=env,
             capture_output=True,
@@ -89,7 +80,7 @@ def cmd_lean() -> int:
             sys.stderr.write(r2.stdout + r2.stderr)
             return r2.returncode
 
-        print("==> Auditing kernel axioms across all 191 explicit declarations...")
+        print(f"==> Auditing kernel axioms across all {expected_axioms} explicit {lib_name} declarations...")
         r3 = subprocess.run(
             ["lake", "env", "lean", "VerifyAxioms.lean"],
             cwd=str(dst),
@@ -102,15 +93,31 @@ def cmd_lean() -> int:
             return r3.returncode
 
         lines = [ln for ln in r3.stdout.splitlines() if ln.strip()]
-        if len(lines) != 191:
-            sys.stderr.write(f"ERROR: expected 191 axiom lines, got {len(lines)}\n")
+        if len(lines) != expected_axioms:
+            sys.stderr.write(f"ERROR: {lib_name} expected {expected_axioms} axiom lines, got {len(lines)}\n")
             return 1
         for bad in ("Classical.choice", "sorryAx", "ofReduceBool", "ofReduceNat", "trustCompiler"):
             if any(bad in ln for ln in lines):
-                sys.stderr.write(f"ERROR: forbidden axiom {bad} detected in VerifyAxioms output\n")
+                sys.stderr.write(f"ERROR: forbidden axiom {bad} detected in {lib_name} VerifyAxioms output\n")
                 return 1
-        print(f"PASS: 191/191 explicit declarations verified (0 Classical.choice, 0 sorryAx, 0 bv_decide).")
+        print(f"PASS: {lib_name} {expected_axioms}/{expected_axioms} explicit declarations verified (0 Classical.choice, 0 sorryAx, 0 bv_decide).")
     return 0
+
+
+def cmd_lean() -> int:
+    home = os.path.expanduser("~")
+    clean_path = f"{home}/.elan/bin:/usr/local/bin:/usr/bin:/bin:" + os.environ.get("PATH", "")
+    env = {
+        "PATH": clean_path,
+        "HOME": home,
+        "CUDA_VISIBLE_DEVICES": "",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+    }
+    rc1 = _verify_lean_package("theory-lean/lean", "TransverseDAG", 191, env)
+    if rc1 != 0:
+        return rc1
+    return _verify_lean_package("gl-gauge-theory/lean", "GLGaugeTheory", 315, env)
 
 
 def cmd_test_hygiene() -> int:
@@ -134,6 +141,18 @@ def cmd_verify_theory() -> int:
     return 0
 
 
+def cmd_verify_gl_gauge() -> int:
+    home = os.path.expanduser("~")
+    path_env = {"PATH": f"{home}/.elan/bin:" + os.environ.get("PATH", "")}
+    out = _run_3mode(
+        "gl-gauge-theory/verify_gl_gauge.py",
+        ["--standalone", "--check", "--test"],
+        extra_env=path_env,
+    )
+    sys.stdout.write(out)
+    return 0
+
+
 def cmd_verify_arms() -> int:
     targets = (
         ("superposition-grokking/verify_superposition_grokking.py", ["--check", "--test"]),
@@ -153,6 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--test-hygiene", action="store_true")
     group.add_argument("--test-theory", action="store_true")
     group.add_argument("--verify-theory", action="store_true")
+    group.add_argument("--verify-gl-gauge", action="store_true")
     group.add_argument("--verify-arms", action="store_true")
     args = parser.parse_args(argv)
 
@@ -164,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_test_theory()
     if args.verify_theory:
         return cmd_verify_theory()
+    if args.verify_gl_gauge:
+        return cmd_verify_gl_gauge()
     if args.verify_arms:
         return cmd_verify_arms()
     return 2
