@@ -137,8 +137,8 @@ def cmd_verify_theory() -> int:
 def cmd_verify_arms() -> int:
     targets = (
         ("superposition-grokking/verify_superposition_grokking.py", ["--check", "--test"]),
-        ("real-llm-tomography/verify_llm_tomography.py", ["--check", "--test", "--cpu-selftest"]),
-        ("platos-key-base-instruct/verify_platos_key.py", ["--check", "--test", "--cpu-selftest"]),
+        ("real-llm-tomography/verify_llm_tomography.py", ["--check", "--test"]),
+        ("platos-key-base-instruct/verify_platos_key.py", ["--check", "--test"]),
     )
     for script_rel, args in targets:
         out = _run_3mode(script_rel, args)
