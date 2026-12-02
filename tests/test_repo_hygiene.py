@@ -171,7 +171,27 @@ def run_hygiene_check() -> dict[str, object]:
         if len(gl_ax_lines) != 315:
             failures.append(f"gl_lean_verify_axioms_count:{len(gl_ax_lines)}!=315")
 
-    # Verify all 5 sealed arm directories & core files exist
+    # Verify PolymerLean Pure-Init manifest & 400 #print axioms lines
+    poly_manifest_p = REPO_ROOT / "polymer-lean" / "lean" / "lake-manifest.json"
+    if not poly_manifest_p.is_file():
+        failures.append("missing:polymer-lean/lean/lake-manifest.json")
+    else:
+        poly_mf = json.loads(poly_manifest_p.read_text(encoding="utf-8"))
+        if poly_mf.get("packages") != []:
+            failures.append(f"polymer_lean_nonempty_packages:{poly_mf.get('packages')}")
+
+    poly_verify_ax_p = REPO_ROOT / "polymer-lean" / "lean" / "VerifyAxioms.lean"
+    if not poly_verify_ax_p.is_file():
+        failures.append("missing:polymer-lean/lean/VerifyAxioms.lean")
+    else:
+        poly_ax_lines = [
+            ln for ln in poly_verify_ax_p.read_text(encoding="utf-8").splitlines()
+            if ln.strip().startswith("#print axioms ")
+        ]
+        if len(poly_ax_lines) != 400:
+            failures.append(f"polymer_lean_verify_axioms_count:{len(poly_ax_lines)}!=400")
+
+    # Verify all 6 sealed arm directories & core files exist
     required_files = (
         "README.md",
         "LICENSE",
@@ -185,6 +205,11 @@ def run_hygiene_check() -> dict[str, object]:
         "gl-gauge-theory/verify_gl_gauge.py",
         "gl-gauge-theory/STAGE1_VERDICT.json",
         "gl-gauge-theory/STAGE1_REPORT.md",
+        "polymer-lean/LICENSE",
+        "polymer-lean/README.md",
+        "polymer-lean/verify_polymer_lean.py",
+        "polymer-lean/STAGE1_VERDICT.json",
+        "polymer-lean/STAGE1_REPORT.md",
         "superposition-grokking/PROTOCOL.md",
         "superposition-grokking/verify_superposition_grokking.py",
         "superposition-grokking/verdict.json",

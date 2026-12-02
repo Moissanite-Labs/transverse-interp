@@ -69,7 +69,7 @@ jobs:
           echo "$LEAN_DIR/bin" >> "$GITHUB_PATH"
           "$LEAN_DIR/bin/lean" --version
           "$LEAN_DIR/bin/lean" --version | grep -Fq "version 4.36.0"
-      - name: Cold Lean 4.36.0 build, leanchecker --fresh, 191+315-decl axiom audit, & 3x Arm 1 + Arm 4 checks
+      - name: Cold Lean 4.36.0 build, leanchecker --fresh, 906-decl axiom audit (191+315+400), & 3x Lean package checks
         env:
           CUDA_VISIBLE_DEVICES: ""
           OPENBLAS_NUM_THREADS: "1"
@@ -80,6 +80,7 @@ jobs:
           make lean
           make verify-theory
           make verify-gl-gauge
+          make verify-polymer-lean
 
   empirical-arms-cpu-verify:
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@
 
 **Transverse Defect Tomography & Geometric Interpretability: Pure-`Init` Lean 4.36.0 Neural DAG Proofs, Controlled Superposition & Grokking Benchmarks, Guarded Real-LLM Causal Showdowns, and Base $\leftrightarrow$ Instruct Geometric Bridging.**
 
-This repository packages five independently verified, self-contained interpretability research arms from Moissanite Labs. Every module ships with deterministic offline verification, adversarial tamper controls, and strict reproducibility receipts — reporting **both verified theoretical/empirical wins and honestly falsified hypotheses** side by side with zero waivers and zero spin.
+This repository packages six independently verified, self-contained interpretability research packages from Moissanite Labs (including **`906` Pure-`Init` Lean `4.36.0` declarations** across three formal libraries: `TransverseDAG` `191` + `GLGaugeTheory` `315` + `PolymerLean` `400`). Every module ships with deterministic offline verification, adversarial tamper controls, and strict reproducibility receipts — reporting **both verified theoretical/empirical wins and honestly falsified hypotheses** side by side with zero waivers and zero spin.
 
 ---
 
@@ -15,6 +15,7 @@ This repository packages five independently verified, self-contained interpretab
 | **[`real-llm-tomography/`](real-llm-tomography/)** *(Arm 3)* | `7` guarded runs across `Inkling-2-Mini`, `Gemma-4-E2B-it`, `Qwen2.5-1.5B` Base/Instruct + quantized engines | **Observational separation PASS (`8/12`** strict AND vs BOTH `copy` & `shuffled`); **`Gemma-4-E2B` `20.4x` Henrici non-normality drop** across KV-sharing boundary (`L0..14` $\to$ `L15..34`, Holm `p=0.0020`); `Qwen2.5` Base$\to$Inst `loop_holonomy` (`cos=+0.664`, `p=0.0050`) & `d3_bending` (`cos=+0.780`, `p=0.0480`); `SiliQwen 2.0` BF16 parity (`r=0.948–0.975`); `Inkling` loop-pass IOI emergence (`+8.42` LD, `p=0.0030`) | **CAUSAL PAPER BAR FALSIFIED (`0` models cleared, `0` waivers):** **`EAP-IG` beats `TDT` on `9/9` native-model ablation AUC cells** (`0.884–0.945` vs `TDT_hyb` `0.792–0.936` & `TDT_pure` `0.623–0.919`); `EAP`/`HVP-AtP` dominate steering (`41.7–81.2%` vs `TDT_obl` `0–2.1%`); `SiliGemma V2` copy-contaminated; `Inkling` pass-4 Riccati globally non-specific *(see pending-audit `tr_eap` steering confound note below)* | **HONEST NEGATIVE (CAUSAL)** |
 | **[`platos-key-base-instruct/`](platos-key-base-instruct/)** *(Arm 3B)* | `Qwen2.5-1.5B` Base $\leftrightarrow$ Instruct geometric bridge & zero-shot grafting | **Two sharp empirical discoveries:** (1) **`mKNN(k=10)` strongly anti-correlates with functional counterfactual swap** across depth (`base->inst` $\rho_s = -0.7253$, `p_blk=0.0335`, `p_circ=0.0357`; `inst->base` $\rho_s = -0.6825$, `p_blk=0.0225`); (2) **Prefix-KV dominance:** last-token-only grafting gives `0.0%` self-swap across `L0..L19` while deep layers (`L22..L27`) recover `56.2–59.4%` | **Bridge & curl-tracking hypotheses FALSIFIED:** neither Procrustes `sR` (`R^2=0.944`) nor Oblique `P_obl` (`R^2=0.947`, which degenerated to `k_eff == m_eff` subspace Ridge on `56/56` fits) beat `Identity` (`R^2=0.962/0.966`) on shared-init weights; autocorrelation-adjusted inference (`ac1=0.964`, `n_eff=0.51`) fails; `0` curl/D3 predictors track bridge gaps; `l_val*` (`L13`/`L5`) gets `0.0%` factual swap | **HONEST NEGATIVE + 2 DISCOVERIES** |
 | **[`gl-gauge-theory/`](gl-gauge-theory/)** *(Arm 4)* | Pure-`Init` Lean 4.36.0 `GL(d)` Gauge, Hankel Rank, & Kronecker Spectral Theory + exact-`Fraction` verifier | **`315/315`** explicit Lean declarations (`220` theorems) live-audited (`packages=[]`, `185 []`, `23 [propext]`, `1 [Quot.sound]`, `106 [propext, Quot.sound]`; `657/657` full-env `Lean.collectAxioms`, `0` `Classical.choice`/`sorryAx`); quantitative scaled `O(d)` Procrustes lower bound vs. whitened recovery & `qField` isotropic 1-NN (`mKNN`) inversion witness; constructive Vandermonde/periodic/direct-sum Hankel lower bounds (`4+8=12`); arbitrary-dimension Walsh–Hadamard & Kronecker `Fourier x Walsh` PMI diagonalization; `4/4` exact-`Q` oracles & `27/27` tamper controls | Strict finite-dimensional algebraic scope over `OrderedCharZeroField`/`QRat`; repeated-node sharpness boundary (`rank <= 1`, exact rank `1` when `m >= 1` and total weight `!= 0`, including `lam = 0`); SVD factors are hypotheses in the Procrustes lift; zero empirical LLM benchmark claims inside the formal package | **VERIFIED PASS** |
+| **[`polymer-lean/`](polymer-lean/)** *(Polymer Pack)* | Pure-`Init` Lean 4.36.0 Belief-Simplex, Affine-Bias SAE, Prefix-KV Bypass, & Periodic Quantization Warp + exact-`Fraction` verifier | **`400/400`** explicit Lean declarations (`266` theorems) live-audited (`packages=[]`, `278 []`, `36 [propext]`, `2 [Quot.sound]`, `84 [propext, Quot.sound]`; `640/640` full-env `Lean.collectAxioms`, `18/18` live kernel-pinned milestone types, `0` `Classical.choice`/`sorryAx`); non-ergodic belief-simplex regrouping (`-275/168`), ReLU/TopK dead-zone variance floor & bimodal splitting, selective prefix-KV patching `iff` & `rd_all` vs. readout-aligned `FP` cancellation, `P=2/4/8` (`F[sqrt(2)]`) Parseval, `Block-H4`/`Sylvester H_16` invariance, `P=8 -> P=4/2` leakage & `100x` outlier amplification; `4/4` R5 sci & `28/28` tamper controls | Strict finite-dimensional algebraic/rational scope over `OrderedCharZeroField`/`QRat`/`ExtSqrt2`; coupled cross-block leak breaks face invariance (`1/4`), nonzero firing avoids `b_dec` collapse, partial-anchor masks fail bypass kill (`rd_last=1/2`, `rd_older=1`), and outlier protection eliminates `100x -> 1x` amplification; zero empirical LLM claims inside the formal package | **VERIFIED PASS** |
 
 > [!IMPORTANT]
 > **Pending-Audit Steering Confound Disclosure (Active Arm 3C Follow-Up — Not Yet Sealed Here):**
@@ -119,9 +120,23 @@ Testing Orthogonal Procrustes (`sR`), Ridge (`W_lin`), and Oblique Biorthogonal 
 
 ---
 
+## 6. Pure-`Init` Lean 4.36.0 Belief-Simplex, Affine-Bias SAE, Prefix-KV Bypass, & Periodic Quantization Warp (`polymer-lean/`)
+
+- **Zero External Dependencies:** `leanprover/lean4:v4.36.0`, `"packages": []` in [`lake-manifest.json`](polymer-lean/lean/lake-manifest.json) (Apache-2.0, see [`polymer-lean/LICENSE`](polymer-lean/LICENSE)).
+- **Complete Live Axiom Audit ([`VerifyAxioms.lean`](polymer-lean/lean/VerifyAxioms.lean)):** `400 / 400` explicit source declarations (`266` theorems, `49` core theorems) live-checked via isolated `/tmp` `lake build` + `#print axioms` + full compiled-environment `Lean.collectAxioms` (`640/640` constants, `0` unaudited, `0` forbidden) + `18/18` live kernel-pinned milestone signatures: **`278` zero-axiom**, **`36` `propext`-only**, **`2` `Quot.sound`-only**, **`84` `propext + Quot.sound`**, **`0` `Classical.choice`**, **`0` `sorryAx`**, **`0` `ofReduceBool`/`trustCompiler`**. Together with `TransverseDAG` (`191`) and `GLGaugeTheory` (`315`), the repository carries **`906` Pure-`Init` Lean `4.36.0` declarations**.
+- **Modules:**
+  1. [`FieldQ.lean`](polymer-lean/lean/PolymerLean/FieldQ.lean) (`228` decls, `181` theorems) — Constructive `OrderedCharZeroField`, zero-choice `QRat := Quot QFrac.eqv`, `qLeBool`, exact `qRelu`/`qAbs`/`qFloorInt`/`qUniformFloorQuant`, finite sums, Lagrange/Cauchy–Schwarz, and exact `ExtSqrt2 F` (`F[sqrt(2)]`).
+  2. [`NonergodicBeliefSimplex.lean`](polymer-lean/lean/PolymerLean/NonergodicBeliefSimplex.lean) (`45` decls, `20` theorems) — Simplex preservation, non-ergodic block-diagonal zero cross-leakage and face/belief invariance, linear reparametrization `r = w - c`, Law of Total Variance & exact regrouping variance redistribution (asymmetric shift `-275/168`), parallel-branch `kappa_2 >= 0`, 2-width Bayesian convergence witness, and cross-block leak counterexample.
+  3. [`AffineBiasCollapse.lean`](polymer-lean/lean/PolymerLean/AffineBiasCollapse.lean) (`24` decls, `13` theorems) — Dead-support collapse to `b_dec`, tangent/between-point variance collapse, exact dead-zone MSE identity & irreducible target variance floor, ReLU dead-zone threshold theorem, antipodal bimodal chart splitting obstruction vs. unbiased linear projection preservation, threshold-independent 2nd-order jump, curved-arc witness, and nonzero-firing boundary witness.
+  4. [`PrefixAttentionBypass.lean`](polymer-lean/lean/PolymerLean/PrefixAttentionBypass.lean) (`29` decls, `11` theorems) — Autoregressive prefix-KV non-Markovian patching wall: single-token bypass invariance, exact `LT` conflict residuals & strict lower bound, redundant multi-anchor partial mask obstruction (`rd_last`, `rd_older` both nonzero), selective prefix-subset KV patching decomposition & zero-conflict `iff` characterization (`prefix_subset_patch_zero_iff`), `rd_all` arbitrary-prefix weight cancellation vs. readout-aligned orthogonal-donor Full-Prefix (`FP`) cancellation, exact `2x2` causal stitching diagnostic identity, and `d = 2` 2-anchor witness.
+  5. [`PeriodicHarmonicQuantizationWarp.lean`](polymer-lean/lean/PolymerLean/PeriodicHarmonicQuantizationWarp.lean) (`74` decls, `41` theorems) — Exact `P=2, 4` (`F`) and `P=8` (`F[sqrt(2)]`) periodic DFT Parseval identities, exact orthogonality & periodic DFT bin invariance of `Block-H4` and `Sylvester H_16`, two-sided Cauchy–Schwarz quantization DFT power perturbation bounds, aligned dyadic grid exactness vs. non-aligned `P=8 -> P=4/2` cross-harmonic leakage (`E_4 = 4, E_2 = 4`), and `(M/sigma)^2` outlier group variance amplification (`100x` vs. `1x` protected control).
+- **Exact-`Fraction` Verifier (`verify_polymer_lean.py`):** Zero-float, zero-`/`/`**` AST-audited verifier with `4/4` exact-`Q` domain oracles, `4/4` R5 scientific controls, `18/18` live kernel-pinned milestone signatures, and `28/28` negative/tamper controls passing with `3x -I` byte-identical parity (`python3 -I -B verify_polymer_lean.py --standalone --check --test`).
+
+---
+
 ## Energy Efficiency & Power Profile
 
-All GPU experiments (`real-llm-tomography/` and `platos-key-base-instruct/`) executed strictly 1 model per isolated worker process on a single laptop RTX 3080 (`8 GiB` VRAM, `peak VRAM <= 6.18 GiB`, worker post-teardown `alloc = 0 B`, parent post-exit `nvidia-smi = 2.0 MiB`) with 20 Hz timestamped NVML power and clock-throttle polling. Arm 1 (`theory-lean/`), Arm 2 (`superposition-grokking/`), and Arm 4 (`gl-gauge-theory/`) are strictly CPU-only (`0` GPU invocations; NVML telemetry: `Not recorded (CPU-only)`).
+All GPU experiments (`real-llm-tomography/` and `platos-key-base-instruct/`) executed strictly 1 model per isolated worker process on a single laptop RTX 3080 (`8 GiB` VRAM, `peak VRAM <= 6.18 GiB`, worker post-teardown `alloc = 0 B`, parent post-exit `nvidia-smi = 2.0 MiB`) with 20 Hz timestamped NVML power and clock-throttle polling. Arm 1 (`theory-lean/`), Arm 2 (`superposition-grokking/`), Arm 4 (`gl-gauge-theory/`), and `polymer-lean/` are strictly CPU-only (`0` GPU invocations; NVML telemetry: `Not recorded (CPU-only)`).
 
 > *Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).*
 
@@ -177,6 +192,13 @@ transverse-interp/
 │   ├── STAGE1_REPORT.md         #   Programmatically rendered standalone verification report
 │   ├── README.md                #   Package documentation & references
 │   └── LICENSE                  #   Apache License 2.0
+├── polymer-lean/                # Polymer Pack: Pure-Init Lean 4.36.0 Belief-Simplex/SAE/Prefix-KV/Harmonic-Quant (400 decls, Apache-2.0)
+│   ├── lean/                    #   PolymerLean/{FieldQ,NonergodicBeliefSimplex,AffineBiasCollapse,PrefixAttentionBypass,PeriodicHarmonicQuantizationWarp}.lean + VerifyAxioms.lean
+│   ├── verify_polymer_lean.py   #   Zero-float exact-Fraction verifier (--standalone --check --test, 18 pins, 28 tamper controls)
+│   ├── STAGE1_VERDICT.json      #   Canonical machine-verified standalone JSON receipt
+│   ├── STAGE1_REPORT.md         #   Programmatically rendered standalone verification report
+│   ├── README.md                #   Package documentation & references
+│   └── LICENSE                  #   Apache License 2.0
 ├── tests/
 │   └── test_repo_hygiene.py     # Zero-leak, zero-internal-ID, strict JSON, AST, & Lean pure-Init gate
 ├── .github/workflows/
@@ -190,13 +212,13 @@ transverse-interp/
 
 ## Quickstart (CPU-Only Offline Verification)
 
-All five arms verify offline on CPU with zero downloaded model weights and zero GPU requirements:
+All six packages verify offline on CPU with zero downloaded model weights and zero GPU requirements:
 
 ```bash
 # 1. Pure-stdlib repository hygiene & leak gate (3x isolated Python parity)
 make test-hygiene
 
-# 2. Pure-Init Lean 4.36.0 cold build, leanchecker --fresh replay, & 191+315-decl axiom audits
+# 2. Pure-Init Lean 4.36.0 cold build, leanchecker --fresh replay, & 906-decl (191+315+400) axiom audits
 make lean
 
 # 3. Arm 1: Live Lean 4.36.0 + Decimal(96) smooth/gated verification & 29 R5/tamper controls
@@ -205,7 +227,10 @@ make verify-theory
 # 4. Arm 4: Live Lean 4.36.0 GL(d) Gauge/Hankel/Kronecker verification & 27 tamper controls
 make verify-gl-gauge
 
-# 5. Arms 2, 3, & 3B: Offline CPU receipt re-derivation, R5 tamper controls, & self-tests
+# 5. Polymer Pack: Live Lean 4.36.0 Belief-Simplex/SAE/Prefix-KV/Quant-Warp verification & 28 tamper controls
+make verify-polymer-lean
+
+# 6. Arms 2, 3, & 3B: Offline CPU receipt re-derivation, R5 tamper controls, & self-tests
 #    (requires numpy, scipy, and CPU-only torch)
 PYTHON=python3 make verify-arms
 ```
@@ -224,4 +249,4 @@ See the open **Breakthrough & Roadmap Tracker** issue on this repository for:
 
 The repository root, verification harness, and Arms 1–3B (`theory-lean/`, `superposition-grokking/`, `real-llm-tomography/`, `platos-key-base-instruct/`, `tests/`) are licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
 
-The self-contained Arm 4 formal package (`gl-gauge-theory/`) is licensed under the **Apache License, Version 2.0** (`SPDX-License-Identifier: Apache-2.0`; see [`gl-gauge-theory/LICENSE`](gl-gauge-theory/LICENSE)), which is permissively compatible with the MIT-licensed repository components and preserves the package's upstream license verbatim.
+The self-contained formal packages (`gl-gauge-theory/` and `polymer-lean/`) are licensed under the **Apache License, Version 2.0** (`SPDX-License-Identifier: Apache-2.0`; see [`gl-gauge-theory/LICENSE`](gl-gauge-theory/LICENSE) and [`polymer-lean/LICENSE`](polymer-lean/LICENSE)), which is permissively compatible with the MIT-licensed repository components and preserves each package's upstream license verbatim.

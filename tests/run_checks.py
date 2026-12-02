@@ -117,7 +117,10 @@ def cmd_lean() -> int:
     rc1 = _verify_lean_package("theory-lean/lean", "TransverseDAG", 191, env)
     if rc1 != 0:
         return rc1
-    return _verify_lean_package("gl-gauge-theory/lean", "GLGaugeTheory", 315, env)
+    rc2 = _verify_lean_package("gl-gauge-theory/lean", "GLGaugeTheory", 315, env)
+    if rc2 != 0:
+        return rc2
+    return _verify_lean_package("polymer-lean/lean", "PolymerLean", 400, env)
 
 
 def cmd_test_hygiene() -> int:
@@ -153,6 +156,18 @@ def cmd_verify_gl_gauge() -> int:
     return 0
 
 
+def cmd_verify_polymer_lean() -> int:
+    home = os.path.expanduser("~")
+    path_env = {"PATH": f"{home}/.elan/bin:" + os.environ.get("PATH", "")}
+    out = _run_3mode(
+        "polymer-lean/verify_polymer_lean.py",
+        ["--standalone", "--check", "--test"],
+        extra_env=path_env,
+    )
+    sys.stdout.write(out)
+    return 0
+
+
 def cmd_verify_arms() -> int:
     targets = (
         ("superposition-grokking/verify_superposition_grokking.py", ["--check", "--test"]),
@@ -173,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--test-theory", action="store_true")
     group.add_argument("--verify-theory", action="store_true")
     group.add_argument("--verify-gl-gauge", action="store_true")
+    group.add_argument("--verify-polymer-lean", action="store_true")
     group.add_argument("--verify-arms", action="store_true")
     args = parser.parse_args(argv)
 
@@ -186,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_verify_theory()
     if args.verify_gl_gauge:
         return cmd_verify_gl_gauge()
+    if args.verify_polymer_lean:
+        return cmd_verify_polymer_lean()
     if args.verify_arms:
         return cmd_verify_arms()
     return 2

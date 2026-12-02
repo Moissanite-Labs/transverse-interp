@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "PolymerLean"
+version = "0.1.0"
+license = "Apache-2.0"
+defaultTargets = ["PolymerLean"]
+
+[[lean_lib]]
+name = "PolymerLean"
+globs = ["PolymerLean", "PolymerLean.*"]
