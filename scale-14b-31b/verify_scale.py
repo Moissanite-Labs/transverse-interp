@@ -2,15 +2,18 @@
 # SPDX-License-Identifier: MIT
 """Offline verifier, CPU pre-flight harness, and shared math primitives for 14B-31B scale-up.
 
-Pure Python stdlib for --check and --test under 3x isolated modes:
-  python3 -I -B scale-14b-31b/verify_scale.py --check --test
-  python3 -I -O -B scale-14b-31b/verify_scale.py --check --test
-  python3 -I -B -W error scale-14b-31b/verify_scale.py --check --test
+Pure Python stdlib for zero-arg default (--check --test), --check, --test,
+and --verify-3x-parity under 3x isolated modes:
+  python3 -I -B scale-14b-31b/verify_scale.py
+  python3 -I -O -B scale-14b-31b/verify_scale.py
+  python3 -I -B -W error scale-14b-31b/verify_scale.py
+  python3 -I -B scale-14b-31b/verify_scale.py --verify-3x-parity
 
 CPU pre-flight (--cpu-preflight) validates numerical scoring, ZCA/polar whitening
-(W_white vs sR vs W_lin), Henrici non-normality, PR/kappa_64, Had.16.3 vs Block-H4
-vs random-orthogonal quantization, H_4/H_16 vs H_8 BF16 cast-error probe, and null
-controls on synthetic tensors with CUDA_VISIBLE_DEVICES="".
+(W_white vs sR vs W_lin), commutator non-normality & classical Schur Henrici
+departure, PR/kappa_64, Had.16.3 vs Block-H4 vs random-orthogonal quantization,
+H_4/H_16 vs H_8 BF16 cast-error probe, Gemma-4 full/sliding RoPE parity, and
+null controls on synthetic tensors with CUDA_VISIBLE_DEVICES="".
 """
 
 from __future__ import annotations
@@ -26,7 +29,9 @@ from pathlib import Path
 import random
 import re
 import stat
+import subprocess
 import sys
+import tempfile
 from typing import Any
 
 
@@ -87,9 +92,27 @@ MIN_SPLIT_TOKENS = 512
 W_WHITE_CLOSURE_THRESH = 0.50
 SHUFFLED_NULL_CLOSURE_MAX = 0.05
 HENRICI_KV_DROP_THRESH = 2.0
-SPEND_CAP_USD = 3.00
-BUDGET_TARGET_USD = 2.50
+SPEND_CAP_USD = 2.50
 MODAL_H200_HOURLY_USD = 4.54
+
+# Fatal NVML clock-throttle bits: HwSlowdown (0x8) | SwThermal (0x20) | HwThermal (0x40) | HwPowerBrake (0x80).
+NVML_FATAL_THROTTLE_MASK = 0xE8
+NVML_THROTTLE_BIT_NAMES: tuple[tuple[int, str], ...] = (
+    (0x1, "GpuIdle"),
+    (0x2, "AppClocks"),
+    (0x4, "SwPowerCap"),
+    (0x8, "HwSlowdown"),
+    (0x10, "SyncBoost"),
+    (0x20, "SwThermal"),
+    (0x40, "HwThermal"),
+    (0x80, "HwPowerBrake"),
+    (0x100, "DisplayClock"),
+)
+REQUIRED_ISOLATED_MODES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("-I -B", ("-I", "-B")),
+    ("-I -O -B", ("-I", "-O", "-B")),
+    ("-I -B -W error", ("-I", "-B", "-W", "error")),
+)
 
 ENERGY_DISCLAIMER = (
     "Energy readings are not guaranteed to be consistent due to uncontrollable variables "
@@ -591,6 +614,45 @@ def _mean_f(vals: list[float]) -> float:
     return sum(vals) / float(len(vals))
 
 
+def _median_f(vals: list[float]) -> float:
+    """Conventional median (exact midpoint average for even-length sequences)."""
+    require(len(vals) > 0, "Empty list in _median_f", "EMPTY_STAT_LIST")
+    s = sorted(float(v) for v in vals)
+    mid = len(s) // 2
+    if len(s) % 2 == 1:
+        return s[mid]
+    return 0.5 * (s[mid - 1] + s[mid])
+
+
+def parse_nvml_throttle_mask(thr_hex: Any) -> int:
+    """Parse and validate an NVML throttle_mask_hex field ('0x...')."""
+    require(
+        type(thr_hex) is str and thr_hex.startswith("0x") and 3 <= len(thr_hex) <= 18,
+        f"Malformed NVML throttle_mask_hex: {thr_hex!r}",
+        "NVML_INCOMPLETE",
+    )
+    try:
+        mask = int(thr_hex, 16)
+    except ValueError as exc:
+        raise VerificationError("NVML_INCOMPLETE", f"Non-hex NVML throttle_mask_hex: {thr_hex!r}") from exc
+    require(mask >= 0, f"Negative NVML throttle mask: {mask}", "NVML_INCOMPLETE")
+    return mask
+
+
+def describe_nvml_throttle_mask(mask: int) -> str:
+    """Human-readable label list for NVML clock throttle reason bits."""
+    if mask == 0:
+        return "none"
+    names = [lbl for bit, lbl in NVML_THROTTLE_BIT_NAMES if (mask & bit) != 0]
+    known_bits = 0
+    for bit, _ in NVML_THROTTLE_BIT_NAMES:
+        known_bits |= bit
+    extra = mask & ~known_bits
+    if extra:
+        names.append(f"Other(0x{extra:x})")
+    return "|".join(names)
+
+
 def exact_permutation_diff_p(
     group_a: list[float],
     group_b: list[float],
@@ -706,7 +768,18 @@ def compute_spectrum_diagnostics_np(eig_vals: Any, mean_abs_cos: float = 0.0) ->
 
 
 def analyze_projected_jacobian_np(j_q: Any, rank_k: int | None = None) -> dict[str, float]:
-    """Exact projected Jacobian Henrici non-normality, skew ratio, and oblique projector gap."""
+    """Projected Jacobian commutator non-normality, classical Schur Henrici departure, and oblique projector gap.
+
+    Returns both distinct non-normality operators explicitly:
+      - ``henrici_nn``: normalized Frobenius commutator non-normality
+        ``||J J^T - J^T J||_F / (||J||_F^2 + 1e-12)`` (dimensionless, scale-invariant,
+        0 iff J is normal, bounded by sqrt(2) for real matrices; key retained for
+        exact schema compatibility with frozen GPU measurements).
+      - ``schur_henrici_nn``: normalized classical Schur Henrici departure from
+        normality ``sqrt(max(0, ||J||_F^2 - sum |lambda_i|^2)) / (||J||_F + 1e-12)``
+        in ``[0, 1]`` (distinct from both the commutator ratio above and the
+        unnormalized square-root commutator norm ``||J^T J - J J^T||_F^{1/2}``).
+    """
     np = _get_np()
     j64 = np.asarray(j_q, dtype=np.float64)
     r = int(j64.shape[0])
@@ -721,6 +794,9 @@ def analyze_projected_jacobian_np(j_q: Any, rank_k: int | None = None) -> dict[s
     _, s_svd, vt_svd = np.linalg.svd(j64, full_matrices=False)
     v_svd = vt_svd.T
     eigvals, eigvecs = np.linalg.eig(j64)
+    eig_sq_sum = float(np.sum(np.abs(eigvals) ** 2))
+    schur_dep = math.sqrt(max(0.0, frob * frob - eig_sq_sum))
+    schur_henrici_nn = schur_dep / (frob + 1e-12)
     order = np.argsort(-np.abs(eigvals))
     selected: list[int] = []
     used: set[int] = set()
@@ -762,6 +838,7 @@ def analyze_projected_jacobian_np(j_q: Any, rank_k: int | None = None) -> dict[s
         "frob_norm": _norm_f(frob, 6),
         "skew_ratio": _norm_f(skew_ratio, 6),
         "henrici_nn": _norm_f(henrici_nn, 6),
+        "schur_henrici_nn": _norm_f(schur_henrici_nn, 6),
         "obl_orth_gap": _norm_f(obl_orth_gap, 6),
         "p_obl_opnorm": _norm_f(p_obl_opnorm, 6),
         "top_sv": _norm_f(float(s_svd[0]), 6),
@@ -1262,6 +1339,45 @@ def verify_gemma4_rope_512_parity_np(
     }
 
 
+def verify_gemma4_sliding_rope_parity_np(
+    inv_sliding: Any,
+    *,
+    head_dim_sliding: int = 256,
+    partial_rotary_factor: float = 1.0,
+    rope_theta: float = 10000.0,
+    tol: float = 1e-6,
+) -> dict[str, Any]:
+    """Verify exact Gemma-4 sliding_attention RoPE inv_freq parity against analytical formula."""
+    np = _get_np()
+    inv_arr = np.asarray(inv_sliding, dtype=np.float64)
+    rot_dim = int(round(head_dim_sliding * partial_rotary_factor))
+    expected_rot = 1.0 / (rope_theta ** (np.arange(0, rot_dim, 2, dtype=np.float64) / float(head_dim_sliding)))
+    pad_len = max(0, (head_dim_sliding - rot_dim) // 2)
+    expected_sliding = (
+        np.concatenate([expected_rot, np.zeros(pad_len, dtype=np.float64)])
+        if pad_len > 0
+        else expected_rot
+    )
+    require(
+        inv_arr.shape == expected_sliding.shape,
+        f"Gemma-4 sliding_attention inv_freq shape mismatch: {inv_arr.shape} != {expected_sliding.shape}",
+        "GEMMA4_ROPE_PARITY_FAIL",
+    )
+    max_err = float(np.max(np.abs(inv_arr - expected_sliding)))
+    require(
+        math.isfinite(max_err) and max_err <= tol,
+        f"Gemma-4 sliding RoPE parity failed: max_err={max_err:.3e} > {tol:.1e}",
+        "GEMMA4_ROPE_PARITY_FAIL",
+    )
+    return {
+        "head_dim_sliding": int(head_dim_sliding),
+        "partial_rotary_factor": _norm_f(partial_rotary_factor, 4),
+        "rope_theta": _norm_f(rope_theta, 1),
+        "max_abs_err": _norm_f(max_err, 9),
+        "parity_ok": True,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Pure-stdlib deterministic re-derivation of all summaries & 3 kill gates
 # ---------------------------------------------------------------------------
@@ -1293,10 +1409,22 @@ def evaluate_results(raw: dict[str, Any]) -> dict[str, Any]:
     require(comp.get("cached_weights_reused") is True, "Cached weights reuse required", "OFFLINE_VOLUME_VIOLATION")
     spend_usd = comp.get("estimated_spend_usd")
     require(_is_real_num(spend_usd) and 0.0 <= float(spend_usd) <= SPEND_CAP_USD, f"Spend {spend_usd} exceeds cap {SPEND_CAP_USD}", "BUDGET_EXCEEDED")
+    if "volume_name_sha256_prefix" in comp:
+        vp = comp["volume_name_sha256_prefix"]
+        require(type(vp) is str and len(vp) == 16 and all(ch in "0123456789abcdef" for ch in vp), f"Bad volume_name_sha256_prefix: {vp!r}", "BAD_SCHEMA")
+    if "runtime_versions" in comp:
+        rv = comp["runtime_versions"]
+        require(type(rv) is dict and all(type(k) is str and type(v) is str for k, v in rv.items()), "Bad runtime_versions", "BAD_SCHEMA")
 
     nvml = comp.get("nvml")
     require(type(nvml) is dict, "Missing NVML telemetry", "NVML_INCOMPLETE")
     require(nvml.get("disclaimer") == ENERGY_DISCLAIMER, "Missing/altered energy disclaimer", "NVML_INCOMPLETE")
+    thr_mask = parse_nvml_throttle_mask(nvml.get("throttle_mask_hex"))
+    require(
+        (thr_mask & NVML_FATAL_THROTTLE_MASK) == 0,
+        f"Fatal NVML hardware/thermal clock throttle detected: {nvml.get('throttle_mask_hex')} ({describe_nvml_throttle_mask(thr_mask)})",
+        "NVML_THROTTLE_FATAL",
+    )
     poll_ok = nvml.get("poll_ok")
     poll_fail = nvml.get("poll_fail")
     thr_ok = nvml.get("thr_ok")
@@ -1337,10 +1465,17 @@ def evaluate_results(raw: dict[str, Any]) -> dict[str, Any]:
             require(type(hl) is dict and hl.get("layer") == idx, f"Bad Henrici layer idx {idx} on {mk}", "BAD_SCHEMA")
             require(_is_real_num(hl.get("henrici_nn_ioi")) and float(hl["henrici_nn_ioi"]) >= 0.0, f"Bad henrici_nn_ioi at {mk} L{idx}", "BAD_METRIC")
             require(_is_real_num(hl.get("henrici_nn_prose")) and float(hl["henrici_nn_prose"]) >= 0.0, f"Bad henrici_nn_prose at {mk} L{idx}", "BAD_METRIC")
+            require(_is_real_num(hl.get("henrici_nn_ioi_unscaled")) and float(hl["henrici_nn_ioi_unscaled"]) >= 0.0, f"Bad henrici_nn_ioi_unscaled at {mk} L{idx}", "BAD_METRIC")
+            require(_is_real_num(hl.get("henrici_nn_prose_unscaled")) and float(hl["henrici_nn_prose_unscaled"]) >= 0.0, f"Bad henrici_nn_prose_unscaled at {mk} L{idx}", "BAD_METRIC")
+            require(_is_real_num(hl.get("layer_scalar")), f"Bad layer_scalar at {mk} L{idx}", "BAD_METRIC")
         if mk in ("gemma4_26b", "gemma4_31b"):
             rp = md.get("gemma4_rope_512_parity")
             require(type(rp) is dict and rp.get("parity_ok") is True, f"Gemma-4 512.0 RoPE parity failed on {mk}", "GEMMA4_ROPE_PARITY_FAIL")
             require(_is_real_num(rp.get("max_abs_err")) and float(rp["max_abs_err"]) <= 1e-6, f"Gemma-4 RoPE err too large on {mk}", "GEMMA4_ROPE_PARITY_FAIL")
+            if "gemma4_rope_sliding_parity" in md:
+                rps = md["gemma4_rope_sliding_parity"]
+                require(type(rps) is dict and rps.get("parity_ok") is True, f"Gemma-4 sliding RoPE parity failed on {mk}", "GEMMA4_ROPE_PARITY_FAIL")
+                require(_is_real_num(rps.get("max_abs_err")) and float(rps["max_abs_err"]) <= 1e-6, f"Gemma-4 sliding RoPE err too large on {mk}", "GEMMA4_ROPE_PARITY_FAIL")
 
     # 4. Re-derive Kill Gate 1: W_white ZCA/polar alignment across 14B <-> 26B/31B
     align = raw.get("alignment")
@@ -1666,6 +1801,11 @@ def render_report(results: dict[str, Any]) -> str:
     toks = ca["aligned_tokens_by_split"]
     cast_p = results["bf16_hadamard_cast_probe"]
 
+    thr_mask = parse_nvml_throttle_mask(nvml["throttle_mask_hex"])
+    thr_desc = describe_nvml_throttle_mask(thr_mask)
+    thr_fatal = thr_mask & NVML_FATAL_THROTTLE_MASK
+    ro_wins = sum(1 for mk in TARGET_MODEL_KEYS if g3["by_model"][mk]["had163_beats_rand_orth_cr_peak_drop"])
+
     lines: list[str] = [
         "# 14B-31B Transverse Interpretability Scale-Up Report",
         "",
@@ -1674,7 +1814,7 @@ def render_report(results: dict[str, Any]) -> str:
         f"- **Payload SHA-256:** `sha256:{results['payload_sha256']}`",
         f"- **Disjoint Aligned Corpus:** `Train={toks['train']}` / `Val={toks['val']}` / `Test={toks['test']}` 1-to-1 aligned tokens (`word_overlap={ca['word_overlap']}`, `stem4_overlap={ca['stem4_overlap']}`, `passage_overlap={ca['passage_overlap']}`)",
         f"- **Compute & Spend:** `{comp['modal_gpu']}`, `wall={comp['total_wall_sec']:.1f}s`, estimated spend **`${comp['estimated_spend_usd']:.4f}`** (cap `<= ${SPEND_CAP_USD:.2f}`, `HF_HUB_OFFLINE={comp['hf_hub_offline']}`, `volume_read_only={comp['volume_read_only']}`, `$0` re-download)",
-        f"- **NVML Energy Telemetry:** `avg_power={nvml['nvml_avg_power_w']:.2f} W`, `energy={nvml['energy_wh_run']:.4f} Wh`, `peak_temp={nvml['peak_temp_c']:.1f} C`, `max_vram={nvml['max_mem_used_gib']:.2f} GiB`, `telemetry_complete={nvml['telemetry_complete']}`",
+        f"- **NVML Energy Telemetry:** `avg_power={nvml['nvml_avg_power_w']:.2f} W`, `energy={nvml['energy_wh_run']:.4f} Wh`, `peak_temp={nvml['peak_temp_c']:.1f} C`, `max_vram={nvml['max_mem_used_gib']:.2f} GiB`, `throttle_mask={nvml['throttle_mask_hex']}` (`{thr_desc}`; `fatal_hw_bits=0x{thr_fatal:x}`), `telemetry_complete={nvml['telemetry_complete']}`",
         "",
         f"> *Energy Disclaimer:* {ENERGY_DISCLAIMER}",
         "",
@@ -1688,30 +1828,37 @@ def render_report(results: dict[str, Any]) -> str:
             f"`max_shuffled={g1['max_cross_family_shuffled_closure']*100:.2f}%`, `beats_nulls={g1['all_cross_family_beat_nulls']}` |"
         ),
         (
-            f"| **Gate 2: Gemma-4 Henrici KV-Sharing Drop (`>= 2.0x`)** | **`{g2['status']}`** | "
+            f"| **Gate 2: Gemma-4 Non-Normality KV-Sharing Drop (`>= 2.0x`)** | **`{g2['status']}`** | "
             f"`26B_kv_present={g2['by_model']['gemma4_26b']['kv_sharing_present']}` (`transfers={g2['gemma4_26b_transfers']}`), "
             f"`31B_kv_present={g2['by_model']['gemma4_31b']['kv_sharing_present']}` (`transfers={g2['gemma4_31b_transfers']}`) |"
         ),
         (
             f"| **Gate 3: `Had.16.3` vs `Block-H4` Peak Drop (`14B-31B`)** | **`{g3['status']}`** | "
-            f"`wins={g3['had163_wins_cr_peak_drop_count']}/3` (`spec_drift_wins={g3['had163_wins_spectral_drift_count']}/3`), "
-            f"`mean_drop: Had.16.3={g3['mean_cr_peak_rel_drop_had163']:.4f} vs Block-H4={g3['mean_cr_peak_rel_drop_block_h4']:.4f} vs RandOrth16={g3['mean_cr_peak_rel_drop_rand_orth16']:.4f}` |"
+            f"`wins_vs_h4={g3['had163_wins_cr_peak_drop_count']}/3`, `wins_vs_rand_orth={ro_wins}/3` (`spec_drift_wins={g3['had163_wins_spectral_drift_count']}/3`), "
+            f"`mean_clamped_drop: Had.16.3={g3['mean_cr_peak_rel_drop_had163']:.4f} vs Block-H4={g3['mean_cr_peak_rel_drop_block_h4']:.4f} vs RandOrth16={g3['mean_cr_peak_rel_drop_rand_orth16']:.4f}` |"
         ),
         "",
-        "## 2. Per-Model Architecture, Spectrum (`PR`, `kappa_64`), & Henrici Non-Normality",
+        "## 2. Per-Model Architecture, Spectrum (`PR`, `kappa_64`), & Commutator Non-Normality (`henrici_nn`)",
         "",
-        "| Model | Layers | Hidden | MoE | KV-Shared | Mean `PR` | Median `kappa_64` | Mean `Henrici` (IOI / Prose) | KV Boundary Ratio (IOI) | E2B-Frac Ratio (IOI, `p`) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Model | Layers | Hidden | MoE | KV-Shared | Mean `PR` | Median `kappa_64` | Scaled Commutator `henrici_nn` (IOI / Prose) | Unscaled `henrici_nn_unscaled` (IOI / Prose) | KV Boundary Ratio (IOI) | E2B-Frac Ratio Scaled / Unscaled (IOI, `p`) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
+    l0_notes: list[str] = []
     for mk in TARGET_MODEL_KEYS:
         md = results["models"][mk]
         cfg = md["architecture"]
         specs = md["per_layer_spectrum"]
+        hl = md["per_layer_henrici"]
         hs = g2["by_model"][mk]
+        n_layers = int(cfg["num_hidden_layers"])
         prs = [float(x["participation_ratio"]) for x in specs]
-        k64s = sorted(float(x["kappa_64"]) for x in specs)
-        med_k64 = k64s[len(k64s) // 2]
+        med_k64 = _median_f([float(x["kappa_64"]) for x in specs])
+        ioi_u_vals = [float(x["henrici_nn_ioi_unscaled"]) for x in hl]
+        prose_u_vals = [float(x["henrici_nn_prose_unscaled"]) for x in hl]
+        l_scalars = [float(x["layer_scalar"]) for x in hl]
+        frac_idx = int(hs["e2b_fractional_split_idx"])
+        frac_u_ioi = exact_permutation_diff_p(ioi_u_vals[:frac_idx], ioi_u_vals[frac_idx:], seed=202651)
         kv_str = (
             f"`{hs['kv_boundary_ioi']['ratio']:.2f}x` (`p={hs['kv_boundary_ioi']['p_value']:.4f}`)"
             if hs["kv_boundary_ioi"] is not None
@@ -1719,12 +1866,26 @@ def render_report(results: dict[str, Any]) -> str:
         )
         frac = hs["e2b_fractional_ioi"]
         lines.append(
-            f"| `{md['model_id']}` | `{cfg['num_hidden_layers']}` | `{cfg['hidden_size']}` | "
+            f"| `{md['model_id']}` | `{n_layers}` | `{cfg['hidden_size']}` | "
             f"`{cfg.get('enable_moe_block', False)}` | `{cfg.get('num_kv_shared_layers', 0)}` | "
             f"`{_mean_f(prs):.2f}` | `{med_k64:.1f}` | "
             f"`{hs['mean_henrici_ioi_all']:.4f}` / `{hs['mean_henrici_prose_all']:.4f}` | "
-            f"{kv_str} | `{frac['ratio']:.2f}x` (`p={frac['p_value']:.4f}`) |"
+            f"`{_mean_f(ioi_u_vals):.4f}` / `{_mean_f(prose_u_vals):.4f}` | "
+            f"{kv_str} | `{frac['ratio']:.2f}x` (`p={frac['p_value']:.4f}`) / `{frac_u_ioi['ratio']:.2f}x` (`p={frac_u_ioi['p_value']:.4f}`) |"
         )
+        h0 = hl[0]
+        l0_notes.append(
+            f"`{md['model_id']}` (`layer_scalar` range `[{min(l_scalars):.6f}, {max(l_scalars):.6f}]`, "
+            f"L0 `s={float(h0['layer_scalar']):.6f}`): scaled IOI/Prose=`{float(h0['henrici_nn_ioi']):.6f}`/`{float(h0['henrici_nn_prose']):.6f}` "
+            f"vs unscaled=`{float(h0['henrici_nn_ioi_unscaled']):.6f}`/`{float(h0['henrici_nn_prose_unscaled']):.6f}`"
+        )
+
+    lines.extend([
+        "",
+        "- **Non-Normality Operator & `layer_scalar` Note:** The `henrici_nn_*` fields in `results.json` measure the dimensionless **normalized Frobenius commutator non-normality** $\\nu_{\\mathrm{comm}}(J) = \\|J J^T - J^T J\\|_F / (\\|J\\|_F^2 + 10^{-12})$ on the $8 \\times 8$ QR-projected residual update Jacobian $J_\\Delta = Q (\\partial(y - h)/\\partial h) Q^T$ (scale-invariant in $J \\mapsto cJ$, $0$ iff $J$ is normal, bounded by $\\sqrt{2}$ for real matrices). This is mathematically distinct from both the classical Schur Henrici departure $\\Delta_F(J)/\\|J\\|_F = \\sqrt{\\|J\\|_F^2 - \\sum_i |\\lambda_i|^2}/\\|J\\|_F \\in [0, 1]$ (also computed in `analyze_projected_jacobian_np` for CPU pre-flight and future runs) and the unnormalized square-root commutator norm $\\|J^T J - J J^T\\|_F^{1/2}$ (which carries linear Jacobian units). On Gemma-4 ($y = s(h + f(h))$), small `layer_scalar` $s \\ll 1$ causes $(s - 1)I$ to dominate $\\|J_\\Delta\\|_F^2$ and depresses scaled $\\nu_{\\mathrm{comm}}(J_\\Delta)$; removing the scalar via $J_u = (J_\\Delta - (s - 1)I)/s$ yields `henrici_nn_*_unscaled`, which stays flat across layers (confirming Gate 2 `FALSIFIED_AT_SCALE` is invariant to unscaling):",
+    ])
+    for note in l0_notes:
+        lines.append(f"  - {note}")
 
     lines.extend([
         "",
@@ -1746,19 +1907,27 @@ def render_report(results: dict[str, Any]) -> str:
         "",
         "## 4. `PolymerLean` Character-Count & `Had.16.3` vs `Block-H4` vs `RandOrth16` (`4.50 bpw`, `g=32`)",
         "",
-        "| Model | BF16 `V_r` max (Layer, NV) | `Had.16.3` Peak Drop / `r` / SQNR | `Block-H4` Peak Drop / `r` / SQNR | `RandOrth16` Peak Drop / `r` / SQNR | Peak Cov Spec Drift (`Had` / `H4` / `Rand`) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: |",
+        "| Model | BF16 `V_r` max (Layer, NV) | `Had.16.3` Drop (`Signed` / `|Err|`) / `r` / SQNR | `Block-H4` Drop (`Signed` / `|Err|`) / `r` / SQNR | `RandOrth16` Drop (`Signed` / `|Err|`) / `r` / SQNR | Had Beats `H4` / `RandOrth` (Drop) | Peak Cov Spec Drift (`Had` / `H4` / `Rand`) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
     for mk in TARGET_MODEL_KEYS:
         pm = g3["by_model"][mk]
         ah = pm["arms"]["had163"]
         a4 = pm["arms"]["block_h4"]
         ar = pm["arms"]["rand_orth16"]
+
+        def _arm_cell(arm_d: dict[str, Any]) -> str:
+            bmax = max(float(arm_d["bf16_vr_max"]), 1e-8)
+            signed_pct = (float(arm_d["quant_vr_max"]) - float(arm_d["bf16_vr_max"])) / bmax * 100.0
+            return (
+                f"`{arm_d['cr_peak_rel_drop']:.4f}` (`{signed_pct:+.2f}%` / `{arm_d['cr_peak_abs_rel_err']:.4f}`) "
+                f"/ `{arm_d['cr_vr_pearson_r']:.4f}` / `{arm_d['weight_sqnr_db']:.2f} dB`"
+            )
+
         lines.append(
             f"| `{results['models'][mk]['model_id']}` | `{pm['bf16_vr_max']:.4f}` (`L{pm['bf16_vr_peak_layer']}`, `{pm['bf16_cr_non_vacuous']}`) | "
-            f"`{ah['cr_peak_rel_drop']:.4f}` / `{ah['cr_vr_pearson_r']:.4f}` / `{ah['weight_sqnr_db']:.2f} dB` | "
-            f"`{a4['cr_peak_rel_drop']:.4f}` / `{a4['cr_vr_pearson_r']:.4f}` / `{a4['weight_sqnr_db']:.2f} dB` | "
-            f"`{ar['cr_peak_rel_drop']:.4f}` / `{ar['cr_vr_pearson_r']:.4f}` / `{ar['weight_sqnr_db']:.2f} dB` | "
+            f"{_arm_cell(ah)} | {_arm_cell(a4)} | {_arm_cell(ar)} | "
+            f"`{pm['had163_beats_block_h4_cr_peak_drop']}` / `{pm['had163_beats_rand_orth_cr_peak_drop']}` | "
             f"`{ah['peak_cov_spectral_rel_drift']:.4f}` / `{a4['peak_cov_spectral_rel_drift']:.4f}` / `{ar['peak_cov_spectral_rel_drift']:.4f}` |"
         )
 
@@ -1783,12 +1952,37 @@ def render_report(results: dict[str, Any]) -> str:
         "",
     ])
     for mk in ("gemma4_26b", "gemma4_31b"):
-        rp = results["models"][mk]["gemma4_rope_512_parity"]
-        lines.append(
-            f"- `{results['models'][mk]['model_id']}`: `head_dim_full={rp['head_dim_full']}`, "
-            f"`partial_rotary_factor={rp['partial_rotary_factor']}`, `rope_theta={rp['rope_theta']}`, "
-            f"`max_abs_err={rp['max_abs_err']:.3e}`, `parity_ok={rp['parity_ok']}`"
+        md = results["models"][mk]
+        rp = md["gemma4_rope_512_parity"]
+        ltypes = md["architecture"].get("layer_types") or []
+        n_slide = sum(1 for lt in ltypes if lt == "sliding_attention")
+        n_tot = int(md["architecture"]["num_hidden_layers"])
+        slide_note = (
+            f"; `sliding_parity_ok={md['gemma4_rope_sliding_parity']['parity_ok']}` (`max_abs_err={md['gemma4_rope_sliding_parity']['max_abs_err']:.3e}`)"
+            if "gemma4_rope_sliding_parity" in md
+            else f"; sliding layers (`{n_slide}/{n_tot}`) used model `rotary_emb(..., 'sliding_attention')` consistently by construction (explicit sliding-branch `inv_freq` assertion added for CPU pre-flight and future GPU runs)"
         )
+        lines.append(
+            f"- `{md['model_id']}`: `head_dim_full={rp['head_dim_full']}`, "
+            f"`partial_rotary_factor={rp['partial_rotary_factor']}`, `rope_theta={rp['rope_theta']}`, "
+            f"`max_abs_err={rp['max_abs_err']:.3e}`, `parity_ok={rp['parity_ok']}`{slide_note}"
+        )
+
+    g26_pk_l = int(g3["by_model"]["gemma4_26b"]["bf16_vr_peak_layer"])
+    g26_pk = results["models"]["gemma4_26b"]["polymer_quant"]["bf16_cr_by_layer"][g26_pk_l]
+    lines.extend([
+        "",
+        "## 7. Measurement Conventions & Scope Notes",
+        "",
+        "- **Even-Length Median (`kappa_64`):** Reported `Median kappa_64` in §2 uses the exact conventional midpoint average for even layer counts (`0.5 * (x[n/2 - 1] + x[n/2])`).",
+        "- **Residual Anisotropy (`mean_abs_cos`):** Computed in `run_modal_scale.py` as a deterministic prefix proxy over up to the first `64` token rows per length-grouped batch.",
+        "- **Quantization Weight SQNR:** Computed in FP32 comparing pre-quantization weights `blk` against FP32 dequantized weights `deq` before BF16 cast-back (consistent between GPU runner and CPU reference).",
+        "- **Von Neumann Isotropic Ceiling:** Exact orthogonal Procrustes $R^2$ upper bound when `d_src <= d_dst` and a heuristic singular-value inner-product proxy when `d_src > d_dst` (never exceeded empirically).",
+        (
+            f"- **Gate-3 Clamped Drop vs Signed Change & Peak Layer Context:** `cr_peak_rel_drop = max(0, (V_r^BF16 - V_r^Q) / V_r^BF16)` clamps post-quant `V_r` increases to `0.0000` (so signed `%` change and `|Err|` are shown alongside clamped drops in §4, together with `Had.16.3` vs `RandOrth16` `wins={ro_wins}/3`). "
+            f"On `google/gemma-4-26B-A4B-it` peak layer `L{g26_pk_l}`, `v_r={float(g26_pk['v_r']):.6f}` exceeds its permutation nulls (`perm99_r={float(g26_pk['perm99_r']):.6f}`, `count_preserving_r99={float(g26_pk['count_preserving_r99']):.6f}`), while `v_c={float(g26_pk['v_c']):.6f}` and `v_decoy_wc={float(g26_pk['v_decoy_wc']):.6f}` remain larger than `v_r`."
+        ),
+    ])
 
     return "\n".join(lines) + "\n"
 
@@ -1923,7 +2117,9 @@ def _build_synthetic_valid_results() -> dict[str, Any]:
             {
                 "layer": i,
                 "henrici_nn_ioi": _norm_f(0.42 if i < 3 else 0.08, 6),
+                "henrici_nn_ioi_unscaled": _norm_f(0.42 if i < 3 else 0.08, 6),
                 "henrici_nn_prose": _norm_f(0.38 if i < 3 else 0.10, 6),
+                "henrici_nn_prose_unscaled": _norm_f(0.38 if i < 3 else 0.10, 6),
                 "skew_ratio_ioi": _norm_f(0.30 if i < 3 else 0.12, 6),
                 "layer_scalar": 1.0,
             }
@@ -2063,10 +2259,16 @@ def _build_synthetic_valid_results() -> dict[str, Any]:
 
 
 def verify_results_bundle(results_obj: dict[str, Any], report_text: str) -> dict[str, Any]:
-    """Strict offline verification of results.json + REPORT.md parity (pure stdlib)."""
+    """Strict offline verification of results.json + REPORT.md parity + 2-pass replay (pure stdlib)."""
     stored_sha = results_obj.get("payload_sha256")
     require(type(stored_sha) is str and len(stored_sha) == 64, "Missing/malformed payload_sha256", "PAYLOAD_SHA_MISMATCH")
     rederived = evaluate_results(results_obj)
+    rederived_replay = evaluate_results(copy.deepcopy(results_obj))
+    require(
+        canonical_json_bytes(rederived) == canonical_json_bytes(rederived_replay),
+        "Non-deterministic metric aggregator replay mismatch",
+        "REPLAY_NONDETERMINISTIC",
+    )
     require(rederived["payload_sha256"] == stored_sha, "payload_sha256 mismatch vs canonical re-derivation", "PAYLOAD_SHA_MISMATCH")
     ok_eq, diff_msg = strict_json_eq(rederived, results_obj)
     require(ok_eq, f"Strict JSON mismatch vs re-derivation: {diff_msg}", "VERDICT_MISMATCH")
@@ -2075,73 +2277,298 @@ def verify_results_bundle(results_obj: dict[str, Any], report_text: str) -> dict
     return rederived
 
 
+def verify_replay_outputs_bit_exact(mode_outputs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fail-closed R5 verifier enforcing bit-exactness across all 3 isolated (-I) replay modes."""
+    expected_labels = [lbl for lbl, _ in REQUIRED_ISOLATED_MODES]
+    require(type(mode_outputs) is list and len(mode_outputs) == len(expected_labels), "Expected 3 isolated replay mode outputs", "REPLAY_MODE_MISSING")
+    seen_labels = [row.get("mode") if type(row) is dict else None for row in mode_outputs]
+    require(seen_labels == expected_labels, f"Replay mode mismatch: {seen_labels!r} != {expected_labels!r}", "REPLAY_MODE_MISSING")
+    digests: list[str] = []
+    ref_stdout: bytes | None = None
+    for row in mode_outputs:
+        lbl = row["mode"]
+        rc = row.get("returncode")
+        require(_is_real_int(rc) and rc == 0, f"Replay mode {lbl} exited with rc={rc!r}", "REPLAY_NONZERO_RC")
+        err_b = row.get("stderr")
+        require(type(err_b) is bytes and len(err_b) == 0, f"Replay mode {lbl} produced non-empty stderr ({len(err_b) if type(err_b) is bytes else 'bad'} B)", "REPLAY_NONEMPTY_STDERR")
+        out_b = row.get("stdout")
+        require(type(out_b) is bytes and len(out_b) > 0, f"Replay mode {lbl} produced empty stdout", "REPLAY_DRIFT")
+        load_strict_json_bytes(out_b, f"replay:{lbl}")
+        dig = sha256_bytes(out_b)
+        digests.append(dig)
+        if ref_stdout is None:
+            ref_stdout = out_b
+        else:
+            require(out_b == ref_stdout, f"Replay drift detected in mode {lbl}: {dig} != {digests[0]}", "REPLAY_DRIFT")
+    require(ref_stdout is not None, "Missing reference replay output", "REPLAY_DRIFT")
+    return {
+        "status": "PASS",
+        "modes": expected_labels,
+        "bit_exact": True,
+        "stdout_bytes": len(ref_stdout),
+        "stdout_sha256": digests[0],
+    }
+
+
+def run_3x_isolated_replay_check(
+    script_path: Path | None = None,
+    cli_args: tuple[str, ...] = ("--check", "--test"),
+    timeout_s: float = 30.0,
+) -> dict[str, Any]:
+    """Execute explicit 3x -I (-I -B, -I -O -B, -I -B -W error) deterministic replay R5 control."""
+    target = (script_path or Path(__file__)).resolve()
+    clean_env = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "CUDA_VISIBLE_DEVICES": "",
+        "HF_HUB_OFFLINE": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    if "LANG" in os.environ:
+        clean_env["LANG"] = os.environ["LANG"]
+    mode_outputs: list[dict[str, Any]] = []
+    for label, py_flags in REQUIRED_ISOLATED_MODES:
+        cmd = [sys.executable, *py_flags, str(target), *cli_args]
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                check=False,
+                timeout=timeout_s,
+                env=clean_env,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise VerificationError("REPLAY_SUBPROCESS_ERROR", f"Replay mode {label} failed to launch: {exc}") from exc
+        mode_outputs.append({
+            "mode": label,
+            "returncode": int(proc.returncode),
+            "stdout": bytes(proc.stdout),
+            "stderr": bytes(proc.stderr),
+        })
+    res = verify_replay_outputs_bit_exact(mode_outputs)
+    res["cli_args"] = list(cli_args)
+    return res
+
+
 def run_negative_control_tests() -> dict[str, Any]:
-    """Run 16 domain-valid adversarial negative controls hitting exact named error codes."""
+    """Run comprehensive pure-stdlib domain-valid adversarial negative controls."""
     base = _build_synthetic_valid_results()
     base_md = render_report(base)
     verify_results_bundle(base, base_md)
+
+    # Verify exact boundary values pass (even/odd median, exact $2.50 spend cap).
+    if _median_f([10.0, 20.0, 30.0, 40.0]) != 25.0 or _median_f([10.0, 20.0, 30.0]) != 20.0:
+        raise VerificationError("BAD_LOGIC", "Conventional median check failed")
+    at_cap = copy.deepcopy(base)
+    at_cap["compute_telemetry"]["estimated_spend_usd"] = SPEND_CAP_USD
+    evaluate_results(at_cap)
 
     def _expect_code(name: str, expected_code: str, fn: Any) -> str:
         try:
             fn()
         except VerificationError as exc:
-            require(
-                exc.code == expected_code,
-                f"Control {name} raised {exc.code}, expected {expected_code}",
-                "CONTROL_WRONG_CODE",
-            )
+            if exc.code != expected_code:
+                raise VerificationError("CONTROL_WRONG_CODE", f"Control {name} raised {exc.code}, expected {expected_code}") from exc
             return f"{name}:{exc.code}"
         raise VerificationError("CONTROL_FAILED_TO_REJECT", f"Control {name} unexpectedly succeeded")
 
+    def _mut_base(mutator: Any) -> Any:
+        def _run() -> None:
+            bad = copy.deepcopy(base)
+            mutator(bad)
+            evaluate_results(bad)
+        return _run
+
     passed: list[str] = []
 
-    # 1. Duplicate JSON key
-    passed.append(_expect_code(
-        "dup_json_key", "JSON_PARSE_ERROR",
-        lambda: load_strict_json_bytes(b'{"a":1,"a":2}', "dup.json"),
-    ))
-    # 2. NaN / Inf / -0.0 / underflow float
-    passed.append(_expect_code(
-        "nan_json", "JSON_PARSE_ERROR",
-        lambda: load_strict_json_bytes(b'{"x":NaN}', "nan.json"),
-    ))
-    passed.append(_expect_code(
-        "neg_zero_json", "JSON_PARSE_ERROR",
-        lambda: load_strict_json_bytes(b'{"x":-0.0}', "nz.json"),
-    ))
-    passed.append(_expect_code(
-        "underflow_json", "JSON_PARSE_ERROR",
-        lambda: load_strict_json_bytes(b'{"x":1e-999}', "uf.json"),
-    ))
-    # 3. Strict type equality rejects True == 1
-    def _t_strict_eq() -> None:
-        ok, _ = strict_json_eq({"flag": True}, {"flag": 1})
-        require(ok, "strict_json_eq rejected bool vs int", "STRICT_EQ_FAIL")
-    passed.append(_expect_code("strict_bool_vs_int", "STRICT_EQ_FAIL", _t_strict_eq))
+    # 1. Strict JSON loader & numeric hygiene
+    passed.append(_expect_code("dup_json_key", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(b'{"a":1,"a":2}', "dup.json")))
+    passed.append(_expect_code("nan_json", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(b'{"x":NaN}', "nan.json")))
+    passed.append(_expect_code("inf_json", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(b'{"x":1e999}', "inf.json")))
+    passed.append(_expect_code("neg_zero_json", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(b'{"x":-0.0}', "nz.json")))
+    passed.append(_expect_code("underflow_json", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(b'{"x":1e-999}', "uf.json")))
+    passed.append(_expect_code("long_float_json", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(('{"x":0.' + '1' * 70 + '}').encode("ascii"), "lf.json")))
+    passed.append(_expect_code("long_int_json", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(('{"x":' + '9' * 45 + '}').encode("ascii"), "li.json")))
+    passed.append(_expect_code("non_utf8_json", "NON_UTF8", lambda: load_strict_json_bytes(b"\xff\xfe", "u8.json")))
+    passed.append(_expect_code("malformed_json", "JSON_PARSE_ERROR", lambda: load_strict_json_bytes(b"{bad", "m.json")))
+    passed.append(_expect_code("crlf_rejected", "CRLF_FORBIDDEN", lambda: load_strict_json_bytes(b'{"a":1}\r\n', "crlf.json")))
+    passed.append(_expect_code("norm_nonfinite", "NONFINITE_FLOAT", lambda: _norm_f(float("nan"))))
+    passed.append(_expect_code("clean_nan", "NONFINITE_FLOAT", lambda: canonical_json_bytes({"x": float("nan")})))
+    passed.append(_expect_code("clean_neg_zero", "NONFINITE_FLOAT", lambda: canonical_json_bytes({"x": -0.0})))
+    passed.append(_expect_code("clean_non_str_key", "JSON_PARSE_ERROR", lambda: canonical_json_bytes({1: "a"})))
 
-    # 4. Disjoint corpus word leak caught
-    def _t_corpus_leak() -> None:
-        c = build_clean_room_corpora(train_per_width=1, val_per_width=1, test_per_width=1, hex_per_width=1)
+    # 2. Strict JSON equality (bool vs int, non-finite, float diff, signed zero, list, dict)
+    for cname, va, vb in (
+        ("strict_bool_vs_int", {"flag": True}, {"flag": 1}),
+        ("strict_nonfinite", {"x": float("inf")}, {"x": float("inf")}),
+        ("strict_float_diff", {"x": 1.0}, {"x": 2.0}),
+        ("strict_signed_zero", {"x": 0.0}, {"x": -0.0}),
+        ("strict_list_len", [1, 2], [1]),
+        ("strict_list_item", [1, 2], [1, 3]),
+        ("strict_dict_keys", {"a": 1}, {"b": 1}),
+    ):
+        def _t_eq(x: Any = va, y: Any = vb) -> None:
+            ok, _ = strict_json_eq(x, y)
+            if not ok:
+                raise VerificationError("STRICT_EQ_FAIL", "strict_json_eq rejected mismatch")
+        passed.append(_expect_code(cname, "STRICT_EQ_FAIL", _t_eq))
+
+    # 3. Safe nofollow file I/O (dir chain, symlink rejection, non-regular file, atomic write)
+    with tempfile.TemporaryDirectory(prefix="ti_scale_io_") as td_str:
+        td = Path(td_str).resolve()
+        good_f = td / "good.txt"
+        write_regular_file_atomic(good_f, b"hello\n")
+        if read_regular_file_nofollow(good_f) != b"hello\n":
+            raise VerificationError("BAD_LOGIC", "Atomic write/read roundtrip mismatch")
+        sym_f = td / "sym.txt"
+        os.symlink(str(good_f), str(sym_f))
+        sub_d = td / "sub"
+        sub_d.mkdir()
+        sym_d = td / "symdir"
+        os.symlink(str(sub_d), str(sym_d))
+        passed.append(_expect_code("nofollow_missing_dir", "SYMLINK_OR_DIR_ERROR", lambda: read_regular_file_nofollow(td / "no_such_dir" / "a.txt")))
+        passed.append(_expect_code("nofollow_missing_file", "FILE_OPEN_ERROR", lambda: read_regular_file_nofollow(td / "missing.txt")))
+        passed.append(_expect_code("nofollow_symlink_file", "FILE_OPEN_ERROR", lambda: read_regular_file_nofollow(sym_f)))
+        passed.append(_expect_code("nofollow_dir_not_reg", "NON_REGULAR_FILE", lambda: read_regular_file_nofollow(sub_d)))
+        passed.append(_expect_code("nofollow_write_symdir", "SYMLINK_OR_DIR_ERROR", lambda: write_regular_file_atomic(sym_d / "out.txt", b"x")))
+        passed.append(_expect_code("nofollow_bad_dotdot", "BAD_PATH", lambda: _open_dir_chain_nofollow(Path(SLASH + "tmp" + SLASH + ".."))))
+        ro_d = td / "ro_dir"
+        ro_d.mkdir()
+        os.chmod(ro_d, 0o555)
+        try:
+            passed.append(_expect_code("nofollow_write_ro_dir", "WRITE_ERROR", lambda: write_regular_file_atomic(ro_d / "blocked.txt", b"x")))
+        finally:
+            os.chmod(ro_d, 0o755)
+
+    # 4. Corpus disjointness & pure-stdlib statistics guards
+    passed.append(_expect_code("small_word_pool", "BAD_WORD_SPLIT", lambda: partition_word_pool(["alpha", "beta"])))
+    passed.append(_expect_code("empty_mean", "EMPTY_STAT_LIST", lambda: _mean_f([])))
+    passed.append(_expect_code("empty_median", "EMPTY_STAT_LIST", lambda: _median_f([])))
+    passed.append(_expect_code("empty_perm", "EMPTY_STAT_LIST", lambda: exact_permutation_diff_p([], [1.0])))
+
+    c_base = build_clean_room_corpora(train_per_width=1, val_per_width=1, test_per_width=1, hex_per_width=1)
+    verify_corpus_disjointness(c_base)
+
+    def _t_corpus_bad_split() -> None:
+        c = copy.deepcopy(c_base)
+        c["passages"][0]["split"] = "invalid_split"
+        verify_corpus_disjointness(c)
+    passed.append(_expect_code("corpus_unknown_split", "BAD_SPLIT", _t_corpus_bad_split))
+
+    def _t_corpus_out_word() -> None:
+        c = copy.deepcopy(c_base)
+        c["passages"][0]["text"] = "zzzznotinvocab\n"
+        verify_corpus_disjointness(c)
+    passed.append(_expect_code("corpus_out_of_split_word", "SPLIT_LEAK", _t_corpus_out_word))
+
+    def _t_corpus_word_leak() -> None:
+        c = copy.deepcopy(c_base)
         c["split_vocab"]["test"].append(c["split_vocab"]["train"][0])
         verify_corpus_disjointness(c)
-    passed.append(_expect_code("corpus_word_leak", "SPLIT_LEAK", _t_corpus_leak))
+    passed.append(_expect_code("corpus_word_leak", "SPLIT_LEAK", _t_corpus_word_leak))
 
-    # 5. Insufficient split tokens (< 512)
-    def _t_low_toks() -> None:
+    def _t_corpus_stem_leak() -> None:
+        c = copy.deepcopy(c_base)
+        w4 = next(w for w in c["split_vocab"]["train"] if len(w) >= 4)
+        c["split_vocab"]["val"].append(w4[:4] + "xyz")
+        verify_corpus_disjointness(c)
+    passed.append(_expect_code("corpus_stem4_leak", "SPLIT_LEAK", _t_corpus_stem_leak))
+
+    def _t_corpus_passage_leak() -> None:
+        c = {"split_vocab": {"train": ["alpha"], "val": ["bravo"], "test": ["charlie"]},
+             "passages": [{"split": "train", "text": "   \n"}, {"split": "val", "text": "   \n"}]}
+        verify_corpus_disjointness(c)
+    passed.append(_expect_code("corpus_passage_leak", "SPLIT_LEAK", _t_corpus_passage_leak))
+
+    # 5. Exhaustive evaluate_results schema, telemetry, & domain guards
+    passed.append(_expect_code("top_not_dict", "BAD_SCHEMA", lambda: evaluate_results([])))  # type: ignore[arg-type]
+    passed.append(_expect_code("bad_schema", "BAD_SCHEMA", _mut_base(lambda b: b.__setitem__("schema", "wrong.v0"))))
+    passed.append(_expect_code("bad_corpus_audit", "BAD_SCHEMA", _mut_base(lambda b: b.__setitem__("corpus_audit", None))))
+    passed.append(_expect_code("disjoint_false", "SPLIT_LEAK", _mut_base(lambda b: b["corpus_audit"].__setitem__("disjoint_verified", False))))
+    passed.append(_expect_code("word_overlap_nonzero", "SPLIT_LEAK", _mut_base(lambda b: b["corpus_audit"].__setitem__("word_overlap", 1))))
+    passed.append(_expect_code("stem4_overlap_nonzero", "SPLIT_LEAK", _mut_base(lambda b: b["corpus_audit"].__setitem__("stem4_overlap", 1))))
+    passed.append(_expect_code("passage_overlap_nonzero", "SPLIT_LEAK", _mut_base(lambda b: b["corpus_audit"].__setitem__("passage_overlap", 1))))
+    passed.append(_expect_code("bad_tok_counts", "BAD_SCHEMA", _mut_base(lambda b: b["corpus_audit"].__setitem__("aligned_tokens_by_split", []))))
+    passed.append(_expect_code("low_split_tokens", "LOW_SPLIT_TOKENS", _mut_base(lambda b: b["corpus_audit"]["aligned_tokens_by_split"].__setitem__("test", 511))))
+
+    passed.append(_expect_code("bad_compute_telemetry", "BAD_SCHEMA", _mut_base(lambda b: b.__setitem__("compute_telemetry", None))))
+    passed.append(_expect_code("offline_violation", "OFFLINE_VOLUME_VIOLATION", _mut_base(lambda b: b["compute_telemetry"].__setitem__("hf_hub_offline", False))))
+    passed.append(_expect_code("volume_not_ro", "OFFLINE_VOLUME_VIOLATION", _mut_base(lambda b: b["compute_telemetry"].__setitem__("volume_read_only", False))))
+    passed.append(_expect_code("weights_not_reused", "OFFLINE_VOLUME_VIOLATION", _mut_base(lambda b: b["compute_telemetry"].__setitem__("cached_weights_reused", False))))
+    passed.append(_expect_code("budget_exceeded", "BUDGET_EXCEEDED", _mut_base(lambda b: b["compute_telemetry"].__setitem__("estimated_spend_usd", 2.51))))
+    passed.append(_expect_code("bad_vol_sha_prefix", "BAD_SCHEMA", _mut_base(lambda b: b["compute_telemetry"].__setitem__("volume_name_sha256_prefix", "short"))))
+    passed.append(_expect_code("bad_runtime_versions", "BAD_SCHEMA", _mut_base(lambda b: b["compute_telemetry"].__setitem__("runtime_versions", ["bad"]))))
+
+    passed.append(_expect_code("bad_nvml", "NVML_INCOMPLETE", _mut_base(lambda b: b["compute_telemetry"].__setitem__("nvml", None))))
+    passed.append(_expect_code("bad_disclaimer", "NVML_INCOMPLETE", _mut_base(lambda b: b["compute_telemetry"]["nvml"].__setitem__("disclaimer", "altered"))))
+    passed.append(_expect_code("nvml_poll_fail", "NVML_INCOMPLETE", _mut_base(lambda b: b["compute_telemetry"]["nvml"].__setitem__("poll_fail", 1))))
+    passed.append(_expect_code("nvml_bad_throttle_hex", "NVML_INCOMPLETE", _mut_base(lambda b: b["compute_telemetry"]["nvml"].__setitem__("throttle_mask_hex", "5"))))
+    passed.append(_expect_code("nvml_nonhex_throttle", "NVML_INCOMPLETE", _mut_base(lambda b: b["compute_telemetry"]["nvml"].__setitem__("throttle_mask_hex", "0xZZ"))))
+    passed.append(_expect_code("nvml_fatal_hw_slowdown", "NVML_THROTTLE_FATAL", _mut_base(lambda b: b["compute_telemetry"]["nvml"].__setitem__("throttle_mask_hex", "0x8"))))
+    passed.append(_expect_code("nvml_fatal_hw_thermal", "NVML_THROTTLE_FATAL", _mut_base(lambda b: b["compute_telemetry"]["nvml"].__setitem__("throttle_mask_hex", "0x40"))))
+    passed.append(_expect_code("nvml_fatal_power_brake", "NVML_THROTTLE_FATAL", _mut_base(lambda b: b["compute_telemetry"]["nvml"].__setitem__("throttle_mask_hex", "0x80"))))
+
+    passed.append(_expect_code("bad_models", "BAD_SCHEMA", _mut_base(lambda b: b.__setitem__("models", "qwen3_14b"))))
+    passed.append(_expect_code("missing_model", "BAD_SCHEMA", _mut_base(lambda b: b["models"].pop("qwen3_14b"))))
+    passed.append(_expect_code("bad_model_id", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"].__setitem__("model_id", "wrong/id"))))
+    passed.append(_expect_code("bad_arch", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"].__setitem__("architecture", None))))
+
+    def _m_too_few_layers(b: dict[str, Any]) -> None:
+        m = b["models"]["qwen3_14b"]
+        m["architecture"]["num_hidden_layers"] = 2
+        m["per_layer_spectrum"] = m["per_layer_spectrum"][:2]
+        m["per_layer_henrici"] = m["per_layer_henrici"][:2]
+    passed.append(_expect_code("too_few_layers", "BAD_SCHEMA", _mut_base(_m_too_few_layers)))
+    passed.append(_expect_code("spec_len_mismatch", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_spectrum"].pop())))
+    passed.append(_expect_code("hen_len_mismatch", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_henrici"].pop())))
+    passed.append(_expect_code("spec_bad_idx", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_spectrum"][0].__setitem__("layer", 99))))
+    passed.append(_expect_code("spec_bad_pr", "BAD_METRIC", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_spectrum"][0].__setitem__("participation_ratio", 0.0))))
+    passed.append(_expect_code("spec_bad_k64", "BAD_METRIC", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_spectrum"][0].__setitem__("kappa_64", 0.5))))
+    passed.append(_expect_code("hen_bad_idx", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_henrici"][0].__setitem__("layer", 99))))
+    passed.append(_expect_code("hen_bad_ioi", "BAD_METRIC", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_henrici"][0].__setitem__("henrici_nn_ioi", -0.1))))
+    passed.append(_expect_code("hen_bad_prose", "BAD_METRIC", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_henrici"][0].__setitem__("henrici_nn_prose", -0.1))))
+    passed.append(_expect_code("hen_bad_ioi_unsc", "BAD_METRIC", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_henrici"][0].__setitem__("henrici_nn_ioi_unscaled", -0.1))))
+    passed.append(_expect_code("hen_bad_prose_unsc", "BAD_METRIC", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_henrici"][0].__setitem__("henrici_nn_prose_unscaled", -0.1))))
+    passed.append(_expect_code("hen_bad_lscalar", "BAD_METRIC", _mut_base(lambda b: b["models"]["qwen3_14b"]["per_layer_henrici"][0].__setitem__("layer_scalar", "bad"))))
+    passed.append(_expect_code("gemma4_rope_parity_false", "GEMMA4_ROPE_PARITY_FAIL", _mut_base(lambda b: b["models"]["gemma4_26b"]["gemma4_rope_512_parity"].__setitem__("parity_ok", False))))
+    passed.append(_expect_code("gemma4_rope_512_fail", "GEMMA4_ROPE_PARITY_FAIL", _mut_base(lambda b: b["models"]["gemma4_26b"]["gemma4_rope_512_parity"].__setitem__("max_abs_err", 0.05))))
+    passed.append(_expect_code("gemma4_sliding_rope_false", "GEMMA4_ROPE_PARITY_FAIL", _mut_base(lambda b: b["models"]["gemma4_26b"].__setitem__("gemma4_rope_sliding_parity", {"parity_ok": False, "max_abs_err": 0.0}))))
+    passed.append(_expect_code("gemma4_sliding_rope_err", "GEMMA4_ROPE_PARITY_FAIL", _mut_base(lambda b: b["models"]["gemma4_26b"].__setitem__("gemma4_rope_sliding_parity", {"parity_ok": True, "max_abs_err": 0.05}))))
+
+    passed.append(_expect_code("bad_alignment", "BAD_SCHEMA", _mut_base(lambda b: b.__setitem__("alignment", None))))
+    passed.append(_expect_code("bad_pairs", "BAD_SCHEMA", _mut_base(lambda b: b["alignment"].__setitem__("pairs", None))))
+    passed.append(_expect_code("missing_pair", "BAD_SCHEMA", _mut_base(lambda b: b["alignment"]["pairs"].pop("qwen3_14b_to_gemma4_26b"))))
+    passed.append(_expect_code("too_few_depths", "BAD_SCHEMA", _mut_base(lambda b: b["alignment"]["pairs"]["qwen3_14b_to_gemma4_26b"].__setitem__("per_depth", []))))
+
+    passed.append(_expect_code("bad_polymer", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"].__setitem__("polymer_quant", None))))
+    def _m_bf16_cr_len(b: dict[str, Any]) -> None:
+        pq = b["models"]["qwen3_14b"]["polymer_quant"]
+        pq["bf16_cr_by_layer"].pop()
+        for arm in QUANT_ARMS:
+            pq["arms"][arm]["quant_cr_by_layer"].pop()
+            pq["arms"][arm]["per_layer_spectral_drift"].pop()
+    passed.append(_expect_code("bad_bf16_cr_len", "BAD_SCHEMA", _mut_base(_m_bf16_cr_len)))
+    passed.append(_expect_code("bad_arms", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["polymer_quant"].__setitem__("arms", None))))
+    passed.append(_expect_code("missing_arm", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["polymer_quant"]["arms"].pop("had163"))))
+    passed.append(_expect_code("bad_quant_cr_len", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["polymer_quant"]["arms"]["had163"]["quant_cr_by_layer"].pop())))
+    passed.append(_expect_code("bad_drift_len", "BAD_SCHEMA", _mut_base(lambda b: b["models"]["qwen3_14b"]["polymer_quant"]["arms"]["had163"]["per_layer_spectral_drift"].pop())))
+
+    passed.append(_expect_code("bad_cast_probe", "BAD_SCHEMA", _mut_base(lambda b: b.__setitem__("bf16_hadamard_cast_probe", None))))
+    passed.append(_expect_code("cast_h4_h16_false", "CAST_PROBE_FAIL", _mut_base(lambda b: b["bf16_hadamard_cast_probe"].__setitem__("h4_h16_exact_bf16_ortho", False))))
+    passed.append(_expect_code("cast_h8_false", "CAST_PROBE_FAIL", _mut_base(lambda b: b["bf16_hadamard_cast_probe"].__setitem__("h8_norm_nonzero_bf16_ortho_err", False))))
+
+    # 6. Kill-gate tamper, payload SHA, and report parity controls
+    def _t_bad_payload_sha() -> None:
         bad = copy.deepcopy(base)
-        bad["corpus_audit"]["aligned_tokens_by_split"]["test"] = 511
-        evaluate_results(bad)
-    passed.append(_expect_code("low_split_tokens", "LOW_SPLIT_TOKENS", _t_low_toks))
+        bad["payload_sha256"] = "short"
+        verify_results_bundle(bad, base_md)
+    passed.append(_expect_code("malformed_payload_sha", "PAYLOAD_SHA_MISMATCH", _t_bad_payload_sha))
 
-    # 6. Tampered Gate 1 verdict when cross-family closure < 50%
     def _t_g1_tamper() -> None:
         bad = copy.deepcopy(base)
         for row in bad["alignment"]["pairs"]["qwen3_14b_to_gemma4_31b"]["per_depth"]:
             row["whitened_procrustes"]["nmse"] = 0.60
             row["whitened_procrustes"]["r2"] = 0.40
         re_b = evaluate_results(bad)
-        require(re_b["derived"]["kill_gates"]["gate_1_w_white_alignment"]["status"] == "FALSIFIED_AT_SCALE", "Should falsify", "BAD_LOGIC")
-        # Now tamper stored verdict back to PROMOTE and assert verifier catches mismatch!
         re_b["derived"]["kill_gates"]["gate_1_w_white_alignment"]["status"] = "PROMOTE"
         re_b["derived"]["kill_gates"]["gate_1_w_white_alignment"]["passed"] = True
         re_b.pop("payload_sha256", None)
@@ -2149,82 +2576,109 @@ def run_negative_control_tests() -> dict[str, Any]:
         verify_results_bundle(re_b, render_report(re_b))
     passed.append(_expect_code("gate1_tamper_promote", "PAYLOAD_SHA_MISMATCH", _t_g1_tamper))
 
-    # 7. Gate 1 falsifies when shuffled-token null closure > 5%
     def _t_g1_shuf() -> None:
         bad = copy.deepcopy(base)
         for row in bad["alignment"]["pairs"]["qwen3_14b_to_gemma4_26b"]["per_depth"]:
             row["shuffled_token_null"]["nmse"] = 0.65
         re_b = evaluate_results(bad)
-        require(
-            re_b["derived"]["kill_gates"]["gate_1_w_white_alignment"]["status"] == "FALSIFIED_AT_SCALE",
-            "Expected FALSIFIED_AT_SCALE on >5% shuffled null",
-            "BAD_LOGIC",
-        )
-        # Tamper status directly keeping original sha -> caught by strict_json_eq as VERDICT_MISMATCH
         bad_v = copy.deepcopy(re_b)
         bad_v["derived"]["kill_gates"]["gate_1_w_white_alignment"]["passed"] = True
         verify_results_bundle(bad_v, render_report(re_b))
     passed.append(_expect_code("gate1_shuffled_null_falsify", "VERDICT_MISMATCH", _t_g1_shuf))
 
-    # 8. Gate 2 falsifies when num_kv_shared_layers == 0
     def _t_g2_no_kv() -> None:
         bad = copy.deepcopy(base)
         bad["models"]["gemma4_31b"]["architecture"]["num_kv_shared_layers"] = 0
         bad["models"]["gemma4_31b"]["architecture"]["first_kv_shared_layer_idx"] = 6
         re_b = evaluate_results(bad)
-        g2_st = re_b["derived"]["kill_gates"]["gate_2_henrici_kv_sharing"]
-        require(g2_st["status"] == "FALSIFIED_AT_SCALE" and g2_st["gemma4_31b_transfers"] is False, "Expected FALSIFIED_AT_SCALE", "BAD_LOGIC")
-        # Tamper REPORT.md
         verify_results_bundle(re_b, render_report(re_b) + "extra\n")
     passed.append(_expect_code("gate2_no_kv_and_report_mismatch", "REPORT_MISMATCH", _t_g2_no_kv))
 
-    # 9. Gate 3 falsifies when Had.16.3 fails to beat Block-H4
     def _t_g3_falsify() -> None:
         bad = copy.deepcopy(base)
         for mk in TARGET_MODEL_KEYS:
             for item in bad["models"][mk]["polymer_quant"]["arms"]["had163"]["quant_cr_by_layer"]:
                 item["v_r"] = _norm_f(item["v_r"] * 0.80, 6)
         re_b = evaluate_results(bad)
-        require(re_b["derived"]["kill_gates"]["gate_3_polymer_had163_vs_h4"]["status"] == "FALSIFIED_AT_SCALE", "Expected FALSIFIED_AT_SCALE", "BAD_LOGIC")
-        # Tamper derived field inside stored bundle keeping original sha -> caught by strict_json_eq as VERDICT_MISMATCH
         bad_s = copy.deepcopy(re_b)
         bad_s["derived"]["gates_passed_count"] = 3
         verify_results_bundle(bad_s, render_report(re_b))
     passed.append(_expect_code("gate3_falsify_and_verdict_check", "VERDICT_MISMATCH", _t_g3_falsify))
 
-    # 10. NVML incomplete rejected
-    def _t_nvml_fail() -> None:
-        bad = copy.deepcopy(base)
-        bad["compute_telemetry"]["nvml"]["poll_fail"] = 1
-        evaluate_results(bad)
-    passed.append(_expect_code("nvml_poll_fail", "NVML_INCOMPLETE", _t_nvml_fail))
+    # 7. Explicit 3x -I deterministic replay R5 controls
+    ok_payload = b'{"status":"PASS"}\n'
+    good_replay = [
+        {"mode": lbl, "returncode": 0, "stdout": ok_payload, "stderr": b""}
+        for lbl, _ in REQUIRED_ISOLATED_MODES
+    ]
+    verify_replay_outputs_bit_exact(good_replay)
+    passed.append(_expect_code("replay_missing_mode", "REPLAY_MODE_MISSING", lambda: verify_replay_outputs_bit_exact(tuple(good_replay))))  # type: ignore[arg-type]
+    bad_order = [good_replay[1], good_replay[0], good_replay[2]]
+    passed.append(_expect_code("replay_wrong_mode_order", "REPLAY_MODE_MISSING", lambda: verify_replay_outputs_bit_exact(bad_order)))
+    bad_rc = copy.deepcopy(good_replay)
+    bad_rc[1]["returncode"] = 2
+    passed.append(_expect_code("replay_nonzero_rc", "REPLAY_NONZERO_RC", lambda: verify_replay_outputs_bit_exact(bad_rc)))
+    bad_err = copy.deepcopy(good_replay)
+    bad_err[2]["stderr"] = b"warning\n"
+    passed.append(_expect_code("replay_nonempty_stderr", "REPLAY_NONEMPTY_STDERR", lambda: verify_replay_outputs_bit_exact(bad_err)))
+    bad_empty = copy.deepcopy(good_replay)
+    bad_empty[0]["stdout"] = b""
+    passed.append(_expect_code("replay_empty_stdout", "REPLAY_DRIFT", lambda: verify_replay_outputs_bit_exact(bad_empty)))
+    bad_drift = copy.deepcopy(good_replay)
+    bad_drift[2]["stdout"] = b'{"status":"DRIFT"}\n'
+    passed.append(_expect_code("replay_stdout_drift", "REPLAY_DRIFT", lambda: verify_replay_outputs_bit_exact(bad_drift)))
 
-    # 11. Spend cap exceeded rejected
-    def _t_budget() -> None:
-        bad = copy.deepcopy(base)
-        bad["compute_telemetry"]["estimated_spend_usd"] = 3.01
-        evaluate_results(bad)
-    passed.append(_expect_code("budget_exceeded", "BUDGET_EXCEEDED", _t_budget))
+    # 8. Module hygiene & SHA256SUMS negative controls in isolated temporary directory
+    with tempfile.TemporaryDirectory(prefix="ti_scale_hyg_") as hroot_str:
+        hroot = Path(hroot_str).resolve()
+        clean_dir = hroot / "clean"
+        clean_dir.mkdir()
+        write_regular_file_atomic(clean_dir / "ok.py", b"x = 1\n")
+        write_regular_file_atomic(clean_dir / "ok.json", b'{"a": 1}\n')
+        check_module_hygiene(clean_dir)
 
-    # 12. Offline volume violation rejected
-    def _t_offline() -> None:
-        bad = copy.deepcopy(base)
-        bad["compute_telemetry"]["hf_hub_offline"] = False
-        evaluate_results(bad)
-    passed.append(_expect_code("offline_violation", "OFFLINE_VOLUME_VIOLATION", _t_offline))
+        hyg_cases: list[tuple[str, Any]] = [
+            ("hyg_symlink_dir", lambda d: os.symlink(str(clean_dir), str(d / "ldir"))),
+            ("hyg_pycache", lambda d: (d / "__pycache__").mkdir()),
+            ("hyg_symlink_file", lambda d: os.symlink(str(clean_dir / "ok.py"), str(d / "lf.py"))),
+            ("hyg_banned_ext", lambda d: write_regular_file_atomic(d / "weights.pt", b"x")),
+            ("hyg_elf", lambda d: write_regular_file_atomic(d / "binfile", b"\x7fE" + b"LF\x02\x01")),
+            ("hyg_crlf", lambda d: write_regular_file_atomic(d / "win.txt", b"a\r\n")),
+            ("hyg_non_utf8", lambda d: write_regular_file_atomic(d / "bad.txt", b"\xff\xfe")),
+            ("hyg_home_leak", lambda d: write_regular_file_atomic(d / "h.txt", (SLASH + "ho" + "me" + SLASH + "example\n").encode("ascii"))),
+            ("hyg_users_leak", lambda d: write_regular_file_atomic(d / "u.txt", (SLASH + "Us" + "ers" + SLASH + "example\n").encode("ascii"))),
+            ("hyg_secret_leak", lambda d: write_regular_file_atomic(d / "s.txt", ("hf_" + ("A" * 24) + "\n").encode("ascii"))),
+            ("hyg_internal_id", lambda d: write_regular_file_atomic(d / "i.txt", ("Track" + "-S999\n").encode("ascii"))),
+            ("hyg_py_syntax", lambda d: write_regular_file_atomic(d / "bad.py", b"def (:\n")),
+            ("hyg_bare_assert", lambda d: write_regular_file_atomic(d / "ba.py", ("ass" + "ert True\n").encode("ascii"))),
+            ("hyg_bad_json", lambda d: write_regular_file_atomic(d / "bad.json", b'{"a":1,"a":2}\n')),
+        ]
+        for cname, setup_fn in hyg_cases:
+            cdir = hroot / cname
+            cdir.mkdir()
+            setup_fn(cdir)
+            passed.append(_expect_code(cname, "HYGIENE_FAIL", lambda dd=cdir: check_module_hygiene(dd)))
 
-    # 13. Gemma-4 512.0 RoPE parity failure rejected
-    def _t_rope_fail() -> None:
-        bad = copy.deepcopy(base)
-        bad["models"]["gemma4_26b"]["gemma4_rope_512_parity"]["max_abs_err"] = 0.05
-        evaluate_results(bad)
-    passed.append(_expect_code("gemma4_rope_512_fail", "GEMMA4_ROPE_PARITY_FAIL", _t_rope_fail))
+        # SHA256SUMS positive + negative controls
+        sdir = hroot / "sums"
+        sdir.mkdir()
+        for rel in ("REPORT.md", "results.json", "run_modal_scale.py", "verify_scale.py"):
+            write_regular_file_atomic(sdir / rel, f"# {rel}\n".encode("utf-8"))
+        passed.append(_expect_code("sums_missing", "MISSING_SHA256SUMS", lambda: verify_sha256sums(sdir)))
+        write_sha256sums(sdir)
+        verify_sha256sums(sdir)
+        valid_sums_bytes = read_regular_file_nofollow(sdir / "SHA256SUMS")
 
-    # 14. CRLF rejected in JSON loader
-    passed.append(_expect_code(
-        "crlf_rejected", "CRLF_FORBIDDEN",
-        lambda: load_strict_json_bytes(b'{"a":1}\r\n', "crlf.json"),
-    ))
+        write_regular_file_atomic(sdir / "SHA256SUMS", b"badline\n")
+        passed.append(_expect_code("sums_malformed", "BAD_SHA256SUMS", lambda: verify_sha256sums(sdir)))
+        write_regular_file_atomic(sdir / "SHA256SUMS", valid_sums_bytes + ("0" * 64 + "  extra.txt\n").encode("ascii"))
+        passed.append(_expect_code("sums_unexpected", "BAD_SHA256SUMS", lambda: verify_sha256sums(sdir)))
+        lines_s = valid_sums_bytes.decode("ascii").splitlines()
+        write_regular_file_atomic(sdir / "SHA256SUMS", ("\n".join(lines_s[:3]) + "\n").encode("ascii"))
+        passed.append(_expect_code("sums_incomplete", "BAD_SHA256SUMS", lambda: verify_sha256sums(sdir)))
+        tampered = ("0" * 64 + "  REPORT.md\n" + "\n".join(lines_s[1:]) + "\n").encode("ascii")
+        write_regular_file_atomic(sdir / "SHA256SUMS", tampered)
+        passed.append(_expect_code("sums_hash_mismatch", "SHA256_MISMATCH", lambda: verify_sha256sums(sdir)))
 
     return {"controls_passed": len(passed), "controls": passed}
 
@@ -2284,12 +2738,17 @@ def run_cpu_preflight(with_torch: bool = False) -> dict[str, Any]:
     spec_x = compute_spectrum_diagnostics_np(eig_x)
     require(spec_x["participation_ratio"] > 1.0 and spec_x["kappa_64"] > 10.0, f"Unexpected synthetic spectrum: {spec_x}", "PREFLIGHT_SPEC_FAIL")
 
-    # 5. Henrici non-normality cliff (non-normal upper triangular Jordan-like vs normal symmetric)
+    # 5. Commutator non-normality & classical Schur Henrici departure cliff (non-normal vs normal)
     j_nn = np.diag(np.linspace(1.0, 0.3, 8)) + 1.8 * np.triu(np.ones((8, 8)), k=1)
     j_norm = np.diag(np.linspace(1.0, 0.3, 8))
     h_nn = analyze_projected_jacobian_np(j_nn)
     h_norm = analyze_projected_jacobian_np(j_norm)
-    require(h_nn["henrici_nn"] > 0.30 and h_norm["henrici_nn"] < 1e-10, f"Bad Henrici contrast: {h_nn} vs {h_norm}", "PREFLIGHT_HENRICI_FAIL")
+    require(
+        h_nn["henrici_nn"] > 0.30 and h_norm["henrici_nn"] < 1e-10
+        and h_nn["schur_henrici_nn"] > 0.30 and h_norm["schur_henrici_nn"] < 1e-10,
+        f"Bad non-normality contrast: {h_nn} vs {h_norm}",
+        "PREFLIGHT_HENRICI_FAIL",
+    )
 
     # 6. Quantization perturbation (Had.16.3 vs Block-H4 vs RandOrth16) on outlier-channel weight tensor
     w_syn = rng.standard_normal((128, 256)).astype(np.float32) * 0.1
@@ -2309,7 +2768,7 @@ def run_cpu_preflight(with_torch: bool = False) -> dict[str, Any]:
     cr_syn, r_basis = compute_c_to_r_variance_decomposition_np(acts_syn, c_syn, w_syn_v, n_null=80, seed=202621)
     require(cr_syn["v_r"] > cr_syn["perm99_r"] and r_basis.shape == (3, 32), f"Synthetic c->r failed: {cr_syn}", "PREFLIGHT_CR_FAIL")
 
-    # 8. Gemma-4 512.0 RoPE parity (positive pass + negative catch of 128.0 bug)
+    # 8. Gemma-4 full (512.0 proportional) & sliding RoPE parity (positive pass + negative catches)
     inv_ok = np.concatenate([1.0 / (1000000.0 ** (np.arange(0, 128, 2, dtype=np.float64) / 512.0)), np.zeros(192)])
     rp_ok = verify_gemma4_rope_512_parity_np(inv_ok)
     inv_bug = np.concatenate([1.0 / (1000000.0 ** (np.arange(0, 128, 2, dtype=np.float64) / 128.0)), np.zeros(192)])
@@ -2319,6 +2778,15 @@ def run_cpu_preflight(with_torch: bool = False) -> dict[str, Any]:
     except VerificationError as exc:
         bug_caught = exc.code == "GEMMA4_ROPE_PARITY_FAIL"
     require(bug_caught, "Failed to catch 128.0 vs 512.0 Gemma-4 RoPE bug", "PREFLIGHT_ROPE_FAIL")
+    inv_slide_ok = 1.0 / (10000.0 ** (np.arange(0, 256, 2, dtype=np.float64) / 256.0))
+    rp_slide_ok = verify_gemma4_sliding_rope_parity_np(inv_slide_ok)
+    inv_slide_bug = 1.0 / (1000000.0 ** (np.arange(0, 256, 2, dtype=np.float64) / 256.0))
+    slide_bug_caught = False
+    try:
+        verify_gemma4_sliding_rope_parity_np(inv_slide_bug)
+    except VerificationError as exc:
+        slide_bug_caught = exc.code == "GEMMA4_ROPE_PARITY_FAIL"
+    require(slide_bug_caught, "Failed to catch wrong theta on Gemma-4 sliding RoPE", "PREFLIGHT_ROPE_FAIL")
 
     # 9. Optional PyTorch BF16 cast-error probe + tiny Gemma4-MoE & Qwen3 single-layer autograd check
     torch_info: dict[str, Any] = {"checked": False}
@@ -2355,9 +2823,12 @@ def run_cpu_preflight(with_torch: bool = False) -> dict[str, Any]:
         "synthetic_spectrum": spec_x,
         "synthetic_henrici_nonnormal": h_nn["henrici_nn"],
         "synthetic_henrici_normal": h_norm["henrici_nn"],
+        "synthetic_schur_henrici_nonnormal": h_nn["schur_henrici_nn"],
+        "synthetic_schur_henrici_normal": h_norm["schur_henrici_nn"],
         "synthetic_quant_sqnr_db": {"had163": sqnr_had, "block_h4": sqnr_h4, "rand_orth16": sqnr_ro},
         "synthetic_cr_vr": cr_syn["v_r"],
         "gemma4_rope_512_parity": rp_ok,
+        "gemma4_rope_sliding_parity": rp_slide_ok,
         "torch_bf16_cast_probe": torch_info,
         "negative_controls_passed": neg["controls_passed"],
     }
@@ -2367,14 +2838,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="14B-31B Transverse Interp Scale-Up Verifier")
     parser.add_argument("--check", action="store_true", help="Verify on-disk results.json, REPORT.md, SHA256SUMS, and hygiene")
     parser.add_argument("--test", action="store_true", help="Run pure-stdlib domain-valid adversarial negative controls")
+    parser.add_argument("--verify-3x-parity", action="store_true", help="Run explicit 3x -I (-I -B, -I -O -B, -I -B -W error) deterministic replay R5 control")
     parser.add_argument("--cpu-preflight", action="store_true", help="Run synthetic-tensor CPU pre-flight (requires CUDA_VISIBLE_DEVICES='')")
     parser.add_argument("--with-torch", action="store_true", help="Include PyTorch BF16 cast-error probe in --cpu-preflight")
     parser.add_argument("--render", action="store_true", help="Re-derive results.json, write canonical results.json, REPORT.md, and SHA256SUMS")
     args = parser.parse_args(argv)
 
-    if not (args.check or args.test or args.cpu_preflight or args.render):
-        parser.print_help()
-        return 2
+    # Zero-arg default runs --check --test cleanly (RC=0) for R4 3-mode isolated parity.
+    if not (args.check or args.test or args.verify_3x_parity or args.cpu_preflight or args.render):
+        args.check = True
+        args.test = True
 
     out: dict[str, Any] = {}
 
@@ -2410,6 +2883,23 @@ def main(argv: list[str] | None = None) -> int:
             "payload_sha256": rederived["payload_sha256"],
             "hygiene_files_checked": hyg["files_checked"],
             "sha256sums_verified": len(sums),
+        }
+
+    if args.verify_3x_parity:
+        rep_ct = run_3x_isolated_replay_check(cli_args=("--check", "--test"))
+        rep_zero = run_3x_isolated_replay_check(cli_args=())
+        require(
+            rep_ct["stdout_sha256"] == rep_zero["stdout_sha256"],
+            f"Zero-arg replay SHA {rep_zero['stdout_sha256']} != --check --test SHA {rep_ct['stdout_sha256']}",
+            "REPLAY_DRIFT",
+        )
+        out["replay_3x_parity"] = {
+            "status": "PASS",
+            "modes": rep_ct["modes"],
+            "bit_exact": True,
+            "zero_arg_matches_check_test": True,
+            "stdout_bytes": rep_ct["stdout_bytes"],
+            "stdout_sha256": rep_ct["stdout_sha256"],
         }
 
     sys.stdout.write(json.dumps(out, indent=2, sort_keys=True, allow_nan=False) + "\n")

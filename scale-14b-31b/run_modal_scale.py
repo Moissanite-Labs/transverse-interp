@@ -5,7 +5,8 @@
 Mounts a persistent Hugging Face weight cache volume READ-ONLY with HF_HUB_OFFLINE=1
 (zero weight re-download) and evaluates:
   1. Per-layer activation spectrum (PR, kappa_64, anisotropy) and exact single-layer
-     autograd Henrici non-normality across Qwen/Qwen3-14B, google/gemma-4-26B-A4B-it,
+     autograd commutator non-normality (`henrici_nn`) & classical Schur Henrici
+     departure (`schur_henrici_nn`) across Qwen/Qwen3-14B, google/gemma-4-26B-A4B-it,
      and google/gemma-4-31B-it.
   2. Strictly disjoint Train/Val/Test cross-family & intra-family alignment
      (W_white ZCA/polar vs unwhitened orthogonal Procrustes sR vs unconstrained
@@ -23,9 +24,11 @@ Usage:
 from __future__ import annotations
 
 import gc
+import hashlib
 import math
 import os
 from pathlib import Path
+import platform
 import shutil
 import sys
 import tempfile
@@ -39,6 +42,7 @@ import modal
 MODULE_DIR = Path(__file__).resolve().parent
 VOLUME_NAME = os.environ.get("MODAL_HF_VOLUME", "hf-scale-cache")
 MODAL_APP_NAME = "transverse-interp-scale-14b-31b"
+SPEND_CAP_USD = 2.50
 NUM_MATCHED_DEPTHS = 12
 
 vol = modal.Volume.from_name(VOLUME_NAME).read_only()
@@ -46,14 +50,14 @@ vol = modal.Volume.from_name(VOLUME_NAME).read_only()
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install(
-        "torch",
+        "torch==2.15.0",
         "transformers==5.24.0",
-        "accelerate",
-        "safetensors",
-        "numpy",
-        "scipy",
-        "nvidia-ml-py",
-        "huggingface-hub",
+        "accelerate>=1.0.0,<2.0.0",
+        "safetensors==0.8.0",
+        "numpy==2.5.5",
+        "scipy==1.18.1",
+        "nvidia-ml-py>=12.0.0,<14.0.0",
+        "huggingface-hub==2.4.0",
     )
     .env({
         "HF_HOME": "/cache/hf",
@@ -318,7 +322,7 @@ def _fast_svd_torch_f64(mat: Any) -> tuple[Any, Any, Any]:
         w = torch.flip(w, dims=[0])
         v = torch.flip(v, dims=[1])
         w_max = float(w[0].item()) if w.numel() > 0 else 0.0
-        if w_max <= 0.0 or float(w[-1].item()) < 1e-11 * w_max:
+        if w_max <= 0.0 or float(w[-1].item()) < 1e-8 * w_max:
             return torch.linalg.svd(mat, full_matrices=False)
         s = torch.sqrt(w)
         u = (mat @ v) / s.unsqueeze(0)
@@ -329,7 +333,7 @@ def _fast_svd_torch_f64(mat: Any) -> tuple[Any, Any, Any]:
     w = torch.flip(w, dims=[0])
     u = torch.flip(u, dims=[1])
     w_max = float(w[0].item()) if w.numel() > 0 else 0.0
-    if w_max <= 0.0 or float(w[-1].item()) < 1e-11 * w_max:
+    if w_max <= 0.0 or float(w[-1].item()) < 1e-8 * w_max:
         return torch.linalg.svd(mat, full_matrices=False)
     s = torch.sqrt(w)
     vt = (u.T @ mat) / s.unsqueeze(1)
@@ -636,6 +640,7 @@ def run_scale_experiment() -> dict[str, Any]:
     t_global_start = time.monotonic()
     vs.require(os.environ.get("HF_HUB_OFFLINE") == "1", "HF_HUB_OFFLINE must be 1", "OFFLINE_VOLUME_VIOLATION")
     vs.require(os.environ.get("TRANSFORMERS_OFFLINE") == "1", "TRANSFORMERS_OFFLINE must be 1", "OFFLINE_VOLUME_VIOLATION")
+    vs.require(abs(vs.SPEND_CAP_USD - SPEND_CAP_USD) < 1e-9, f"SPEND_CAP_USD mismatch: {vs.SPEND_CAP_USD} != {SPEND_CAP_USD}", "BUDGET_EXCEEDED")
 
     # Verify read-only volume mount by asserting cache directory exists & snapshots are present.
     hub_dir = Path("/cache/hf/hub")
@@ -817,8 +822,9 @@ def run_scale_experiment() -> dict[str, Any]:
                 flush=True,
             )
 
-            # Gemma-4 512.0 proportional RoPE parity verification
+            # Gemma-4 full (512.0 proportional) & sliding_attention RoPE parity verification
             rope_parity = None
+            rope_sliding_parity = None
             if is_gemma:
                 inv_full = backbone.rotary_emb.full_attention_inv_freq.detach().float().cpu().numpy()
                 rp_cfg = cfg.rope_parameters["full_attention"]
@@ -829,7 +835,18 @@ def run_scale_experiment() -> dict[str, Any]:
                     partial_rotary_factor=float(rp_cfg.get("partial_rotary_factor", 1.0)),
                     rope_theta=float(rp_cfg.get("rope_theta", 1000000.0)),
                 )
-                print(f"[{mk}] Gemma-4 RoPE parity OK: {rope_parity}", flush=True)
+                print(f"[{mk}] Gemma-4 full RoPE parity OK: {rope_parity}", flush=True)
+                if hasattr(backbone.rotary_emb, "sliding_attention_inv_freq"):
+                    inv_slide = backbone.rotary_emb.sliding_attention_inv_freq.detach().float().cpu().numpy()
+                    rp_slide_cfg = cfg.rope_parameters["sliding_attention"]
+                    hd_slide = int(cfg.per_layer_config["sliding_attention"].head_dim)
+                    rope_sliding_parity = vs.verify_gemma4_sliding_rope_parity_np(
+                        inv_slide,
+                        head_dim_sliding=hd_slide,
+                        partial_rotary_factor=float(rp_slide_cfg.get("partial_rotary_factor", 1.0)),
+                        rope_theta=float(rp_slide_cfg.get("rope_theta", 10000.0)),
+                    )
+                    print(f"[{mk}] Gemma-4 sliding RoPE parity OK: {rope_sliding_parity}", flush=True)
 
             # Helper: run batched forward on sequence list, capturing requested layer indices.
             def _extract_split_acts(
@@ -1018,7 +1035,15 @@ def run_scale_experiment() -> dict[str, Any]:
 
             def _measure_henrici_suite(prompt_seqs: list[list[int]]) -> dict[int, dict[str, float]]:
                 acc: dict[int, dict[str, list[float]]] = {
-                    l_i: {"henrici_nn": [], "henrici_nn_unscaled": [], "skew_ratio": [], "obl_orth_gap": [], "p_obl_opnorm": []}
+                    l_i: {
+                        "henrici_nn": [],
+                        "henrici_nn_unscaled": [],
+                        "schur_henrici_nn": [],
+                        "schur_henrici_nn_unscaled": [],
+                        "skew_ratio": [],
+                        "obl_orth_gap": [],
+                        "p_obl_opnorm": [],
+                    }
                     for l_i in range(n_layers)
                 }
                 for seq in prompt_seqs:
@@ -1094,11 +1119,15 @@ def run_scale_experiment() -> dict[str, Any]:
                             j_u = (j_q - (l_scalar - 1.0) * np.eye(8, dtype=np.float64)) / l_scalar
                             info_u = vs.analyze_projected_jacobian_np(j_u)
                             h_unsc = info_u["henrici_nn"]
+                            sh_unsc = info_u["schur_henrici_nn"]
                         else:
                             h_unsc = info["henrici_nn"]
+                            sh_unsc = info["schur_henrici_nn"]
 
                         acc[l_i]["henrici_nn"].append(info["henrici_nn"])
                         acc[l_i]["henrici_nn_unscaled"].append(h_unsc)
+                        acc[l_i]["schur_henrici_nn"].append(info["schur_henrici_nn"])
+                        acc[l_i]["schur_henrici_nn_unscaled"].append(sh_unsc)
                         acc[l_i]["skew_ratio"].append(info["skew_ratio"])
                         acc[l_i]["obl_orth_gap"].append(info["obl_orth_gap"])
                         acc[l_i]["p_obl_opnorm"].append(info["p_obl_opnorm"])
@@ -1142,11 +1171,15 @@ def run_scale_experiment() -> dict[str, Any]:
                     "layer_scalar": vs._norm_f(l_sc, 6),
                     "henrici_nn_ioi": hen_ioi[l_i]["henrici_nn"],
                     "henrici_nn_ioi_unscaled": hen_ioi[l_i]["henrici_nn_unscaled"],
+                    "schur_henrici_nn_ioi": hen_ioi[l_i]["schur_henrici_nn"],
+                    "schur_henrici_nn_ioi_unscaled": hen_ioi[l_i]["schur_henrici_nn_unscaled"],
                     "skew_ratio_ioi": hen_ioi[l_i]["skew_ratio"],
                     "obl_orth_gap_ioi": hen_ioi[l_i]["obl_orth_gap"],
                     "p_obl_opnorm_ioi": hen_ioi[l_i]["p_obl_opnorm"],
                     "henrici_nn_prose": hen_prose[l_i]["henrici_nn"],
                     "henrici_nn_prose_unscaled": hen_prose[l_i]["henrici_nn_unscaled"],
+                    "schur_henrici_nn_prose": hen_prose[l_i]["schur_henrici_nn"],
+                    "schur_henrici_nn_prose_unscaled": hen_prose[l_i]["schur_henrici_nn_unscaled"],
                     "skew_ratio_prose": hen_prose[l_i]["skew_ratio"],
                 })
             print(f"[{mk}] Step B (exact autograd Henrici across {n_layers} layers) done in {time.monotonic()-t_b0:.1f}s", flush=True)
@@ -1319,6 +1352,8 @@ def run_scale_experiment() -> dict[str, Any]:
             }
             if rope_parity is not None:
                 models_out[mk]["gemma4_rope_512_parity"] = rope_parity
+            if rope_sliding_parity is not None:
+                models_out[mk]["gemma4_rope_sliding_parity"] = rope_sliding_parity
 
             # Full GPU & CPU cleanup before next model!
             del cpu_backup, quant_targets, te_acts_all, bf16_te_covs, bf16_r_bases, bf16_prose_bases, mid_layer
@@ -1375,18 +1410,30 @@ def run_scale_experiment() -> dict[str, Any]:
         nvml_res = nvml_mon.stop(vs.ENERGY_DISCLAIMER)
         total_wall = time.monotonic() - t_global_start
         spend_usd = total_wall / 3600.0 * vs.MODAL_H200_HOURLY_USD
+        import importlib.metadata as _imeta
+
+        runtime_versions: dict[str, str] = {"python": platform.python_version()}
+        for pkg in ("torch", "transformers", "accelerate", "safetensors", "numpy", "scipy", "huggingface-hub", "nvidia-ml-py"):
+            try:
+                runtime_versions[pkg] = str(_imeta.version(pkg))
+            except Exception:
+                runtime_versions[pkg] = "unknown"
+        vol_sha_prefix = hashlib.sha256(VOLUME_NAME.encode("utf-8")).hexdigest()[:16]
 
         raw_results: dict[str, Any] = {
             "schema": vs.SCHEMA_ID,
             "corpus_audit": corpus_audit,
             "compute_telemetry": {
                 "modal_gpu": "NVIDIA H200 141GB",
+                "modal_app_name": MODAL_APP_NAME,
                 "modal_hourly_rate_usd": vs.MODAL_H200_HOURLY_USD,
                 "total_wall_sec": vs._norm_f(total_wall, 2),
                 "estimated_spend_usd": vs._norm_f(spend_usd, 4),
                 "hf_hub_offline": True,
                 "volume_read_only": True,
+                "volume_name_sha256_prefix": vol_sha_prefix,
                 "cached_weights_reused": True,
+                "runtime_versions": runtime_versions,
                 "nvml": nvml_res,
             },
             "models": models_out,
@@ -1401,7 +1448,7 @@ def run_scale_experiment() -> dict[str, Any]:
         assembled = vs.evaluate_results(raw_results)
         print(
             f"\n=== DONE: {assembled['derived']['overall_status']} | "
-            f"wall={total_wall:.1f}s | spend=${spend_usd:.4f} | "
+            f"wall={total_wall:.1f}s | spend=${spend_usd:.4f} (cap <= ${SPEND_CAP_USD:.2f}) | "
             f"NVML={nvml_res['nvml_avg_power_w']:.1f}W / {nvml_res['energy_wh_run']:.4f}Wh ===",
             flush=True,
         )
