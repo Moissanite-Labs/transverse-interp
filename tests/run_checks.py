@@ -183,6 +183,26 @@ def cmd_verify_arms() -> int:
     return 0
 
 
+def cmd_check_paper_assets() -> int:
+    out = _run_3mode(
+        "scripts/generate_paper_assets.py",
+        ["--check"],
+        extra_env={"SOURCE_DATE_EPOCH": "0", "TZ": "UTC"},
+    )
+    sys.stdout.write(out)
+    return 0
+
+
+def cmd_test_paper_assets() -> int:
+    out = _run_3mode(
+        "tests/test_generate_paper_assets.py",
+        [],
+        extra_env={"SOURCE_DATE_EPOCH": "0", "TZ": "UTC"},
+    )
+    sys.stdout.write(out)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Transverse Interp verification runner")
     group = parser.add_mutually_exclusive_group(required=True)
@@ -193,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--verify-gl-gauge", action="store_true")
     group.add_argument("--verify-polymer-lean", action="store_true")
     group.add_argument("--verify-arms", action="store_true")
+    group.add_argument("--check-paper-assets", action="store_true")
+    group.add_argument("--test-paper-assets", action="store_true")
     args = parser.parse_args(argv)
 
     if args.lean:
@@ -209,6 +231,10 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_verify_polymer_lean()
     if args.verify_arms:
         return cmd_verify_arms()
+    if args.check_paper_assets:
+        return cmd_check_paper_assets()
+    if args.test_paper_assets:
+        return cmd_test_paper_assets()
     return 2
 
 
