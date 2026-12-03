@@ -1,0 +1,106 @@
+{
+  "schema": "transverse_interp_paper_assets_manifest.v1",
+  "generator": "scripts/generate_paper_assets.py",
+  "execution_mode": "CPU_ONLY_DETERMINISTIC_AGG",
+  "svg_hashsalt": "transverse-interp-paper-assets-v1",
+  "input_verdict_count": 9,
+  "generated_asset_count": 12,
+  "input_verdicts": {
+    "theory-lean/verdict.json": {
+      "arm_key": "theory_lean",
+      "bytes": 11718,
+      "sha256": "4d3d831bf8100289e9173860fa4a6a22a0e237cf9f84f30e3ffe1e28fc26bbc6"
+    },
+    "superposition-grokking/verdict.json": {
+      "arm_key": "superposition_grokking",
+      "bytes": 724921,
+      "sha256": "c7c60d63baddb7f7e0998255c6b700423cd1328e9b2972fc34c667f2a8a504e4"
+    },
+    "real-llm-tomography/verdict.json": {
+      "arm_key": "real_llm_tomography",
+      "bytes": 126474,
+      "sha256": "9d8e995301c1c35ef211388114b8a0de8ac00d3c561bc3b1474d924bb6f0237f"
+    },
+    "platos-key-base-instruct/verdict.json": {
+      "arm_key": "platos_key",
+      "bytes": 70322,
+      "sha256": "13e494037e3104c6f665bfb53541364bb003e4027cec24f24fd107a75db781f4"
+    },
+    "cross-family-stitching/verdict.json": {
+      "arm_key": "cross_family",
+      "bytes": 78102,
+      "sha256": "1fbd03b5ea3d44bb8d903892b7582b08a0982315c765f38809da66e84e3df943"
+    },
+    "whitened-platos-key/verdict.json": {
+      "arm_key": "whitened_platos_key",
+      "bytes": 249381,
+      "sha256": "7481ebfd1a29e1bac7c326b69b1c252115a7eec16e294f1f9247379c23d05add"
+    },
+    "simplex-polymer/verdict.json": {
+      "arm_key": "simplex_polymer",
+      "bytes": 23005,
+      "sha256": "74bb4b48ed73e92f725a145ad17389c58737d31f8f2c4164a026dcf680804ac5"
+    },
+    "gl-gauge-theory/STAGE1_VERDICT.json": {
+      "arm_key": "gl_gauge_theory",
+      "bytes": 7279,
+      "sha256": "9a9ddadec3431b69c3b1514e8a7d0da932b2ca9dbb1b7dc196e03af4039d1fec"
+    },
+    "polymer-lean/STAGE1_VERDICT.json": {
+      "arm_key": "polymer_lean",
+      "bytes": 8442,
+      "sha256": "cea46e4a24ab23136ede1fcda2c6340e490f1a79db22b21cbc5d6dd75630a685"
+    }
+  },
+  "generated_assets": {
+    "table_01_all_arms_scorecard.tex": {
+      "bytes": 2870,
+      "sha256": "a42fc1f86cc392b6fdbf4bed9ac6892c7d602fe0bb1d27b5c6fc75a14c339561"
+    },
+    "table_02_formal_lean_axioms.tex": {
+      "bytes": 1264,
+      "sha256": "408f1184820aabc506fe98c2ffda9dfd85cbad38ac07ea7d84927e31e7a78000"
+    },
+    "table_03_arm3d_whitened_procrustes.tex": {
+      "bytes": 1990,
+      "sha256": "08d846c3a6a8426a4915fef007fc87745a211a7c665ececa744596c0c0fb5711"
+    },
+    "table_04_arm3e_simplex_polymer.tex": {
+      "bytes": 2726,
+      "sha256": "3bdbe04fbecf63f79233bd046039f7b839b9c6e5bc43ac87209d85398fbcac79"
+    },
+    "fig_01_superposition_vs_sae.svg": {
+      "bytes": 148333,
+      "sha256": "e1e639885504f353770e41915849b88d29c983c66be74c6fd97ed22b30086a76"
+    },
+    "fig_01_superposition_vs_sae.pdf": {
+      "bytes": 39657,
+      "sha256": "2228e167c7d687ef621fff543d7eabaf054c259b8814c8a67a290695a76a9e85"
+    },
+    "fig_02_real_llm_causal_and_prefix_kv.svg": {
+      "bytes": 151918,
+      "sha256": "b2b82e284d3a6d0e034adb73508ed13d37a02f50baf0e650adacc47485af409e"
+    },
+    "fig_02_real_llm_causal_and_prefix_kv.pdf": {
+      "bytes": 53171,
+      "sha256": "90955c55414f3e4b0ef79e506026ca6f7a50d08ef819402bdbbed7f6c508a199"
+    },
+    "fig_03_whitened_procrustes_closure.svg": {
+      "bytes": 140606,
+      "sha256": "d503de360868154b16cb35f54d92eba1ea49616b54fef63ff60eda021378c86c"
+    },
+    "fig_03_whitened_procrustes_closure.pdf": {
+      "bytes": 43350,
+      "sha256": "3ee75f43654e4c73a6fb1f93a1744d4d7773aac6c933d098888d95a0bddf9f8d"
+    },
+    "fig_04_simplex_polymer_and_lean_axioms.svg": {
+      "bytes": 131375,
+      "sha256": "61054e14f8cd76fbbf75f98ce5b8ed3c015b15e062fd4cdc64fe240e524ec825"
+    },
+    "fig_04_simplex_polymer_and_lean_axioms.pdf": {
+      "bytes": 48811,
+      "sha256": "bb35f1e946d6022905652c186679d763b5a9834288c8eb1c62f25af247ab8609"
+    }
+  },
+  "bundle_sha256": "5a150a1b9f29e1706dbc909687d851ef5489e05b0aab5bf8facf131b9ca693f0"
+}

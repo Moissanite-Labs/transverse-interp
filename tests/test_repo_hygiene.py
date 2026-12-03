@@ -9,11 +9,13 @@ with zero bare assert statements.
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -45,7 +47,7 @@ BANNED_EXTS = {
     ".pt", ".pth", ".ckpt", ".npy", ".npz", ".pkl", ".pickle",
     ".onnx", ".h5", ".hdf5", ".so", ".o", ".a", ".olean", ".ilean",
 }
-TEXT_EXTS = {".py", ".lean", ".md", ".json", ".yml", ".yaml", ".toml", ".txt"}
+TEXT_EXTS = {".py", ".lean", ".md", ".json", ".yml", ".yaml", ".toml", ".txt", ".tex", ".svg"}
 
 
 def _no_dup_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -235,10 +237,74 @@ def run_hygiene_check() -> dict[str, object]:
         "simplex-polymer/verify_simplex_polymer.py",
         "simplex-polymer/verdict.json",
         "simplex-polymer/REPORT.md",
+        "scripts/generate_paper_assets.py",
+        "tests/test_generate_paper_assets.py",
+        "paper_assets/manifest.json",
+        "paper_assets/table_01_all_arms_scorecard.tex",
+        "paper_assets/table_02_formal_lean_axioms.tex",
+        "paper_assets/table_03_arm3d_whitened_procrustes.tex",
+        "paper_assets/table_04_arm3e_simplex_polymer.tex",
+        "paper_assets/fig_01_superposition_vs_sae.svg",
+        "paper_assets/fig_01_superposition_vs_sae.pdf",
+        "paper_assets/fig_02_real_llm_causal_and_prefix_kv.svg",
+        "paper_assets/fig_02_real_llm_causal_and_prefix_kv.pdf",
+        "paper_assets/fig_03_whitened_procrustes_closure.svg",
+        "paper_assets/fig_03_whitened_procrustes_closure.pdf",
+        "paper_assets/fig_04_simplex_polymer_and_lean_axioms.svg",
+        "paper_assets/fig_04_simplex_polymer_and_lean_axioms.pdf",
     )
     for rel in required_files:
         if not (REPO_ROOT / rel).is_file():
             failures.append(f"missing_required:{rel}")
+
+    # Pure-stdlib SHA-256 + XML/PDF framing verification of paper_assets/manifest.json
+    pa_manifest_p = REPO_ROOT / "paper_assets" / "manifest.json"
+    if pa_manifest_p.is_file():
+        pa_mf = json.loads(pa_manifest_p.read_text(encoding="utf-8"))
+        in_verdicts = pa_mf.get("input_verdicts", {})
+        gen_assets = pa_mf.get("generated_assets", {})
+        if not isinstance(in_verdicts, dict) or len(in_verdicts) != 9:
+            failures.append(f"paper_assets_input_count:{len(in_verdicts) if isinstance(in_verdicts, dict) else 'bad'}")
+        else:
+            for rel_v, v_meta in in_verdicts.items():
+                vp = REPO_ROOT / str(rel_v)
+                if not vp.is_file():
+                    failures.append(f"paper_assets_missing_input:{rel_v}")
+                else:
+                    vraw = vp.read_bytes()
+                    if isinstance(v_meta, dict):
+                        if v_meta.get("bytes") != len(vraw):
+                            failures.append(f"paper_assets_input_bytes:{rel_v}")
+                        if v_meta.get("sha256") != hashlib.sha256(vraw).hexdigest():
+                            failures.append(f"paper_assets_input_sha256:{rel_v}")
+        if not isinstance(gen_assets, dict) or len(gen_assets) != 12:
+            failures.append(f"paper_assets_output_count:{len(gen_assets) if isinstance(gen_assets, dict) else 'bad'}")
+        else:
+            for fn, a_meta in gen_assets.items():
+                ap = REPO_ROOT / "paper_assets" / str(fn)
+                if not ap.is_file():
+                    failures.append(f"paper_assets_missing_output:{fn}")
+                else:
+                    araw = ap.read_bytes()
+                    if isinstance(a_meta, dict):
+                        if a_meta.get("bytes") != len(araw):
+                            failures.append(f"paper_assets_output_bytes:{fn}")
+                        if a_meta.get("sha256") != hashlib.sha256(araw).hexdigest():
+                            failures.append(f"paper_assets_output_sha256:{fn}")
+                    if str(fn).endswith(".svg"):
+                        if b"<dc:date>" in araw:
+                            failures.append(f"paper_assets_svg_date:{fn}")
+                        try:
+                            root_el = ET.fromstring(araw.decode("utf-8"))
+                            if not root_el.tag.endswith("svg"):
+                                failures.append(f"paper_assets_svg_root:{fn}")
+                        except ET.ParseError as exc:
+                            failures.append(f"paper_assets_svg_xml:{fn}:{exc}")
+                    elif str(fn).endswith(".pdf"):
+                        if not araw.startswith(b"%PDF-") or b"%%EOF" not in araw[-64:]:
+                            failures.append(f"paper_assets_pdf_frame:{fn}")
+                        if b"/CreationDate" in araw:
+                            failures.append(f"paper_assets_pdf_creation_date:{fn}")
 
     return {
         "files_checked": files_checked,
