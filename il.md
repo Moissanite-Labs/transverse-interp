@@ -1,0 +1,29 @@
+I inspected `Foundation-0/incentre-lattices` (the $n$-dimensional bridged cross-polytope paper `papers/source/main.tex`, `docs/formalization.md`, `tracks/README.md`, `research/1-mechanics.md`, `research/3-culture-cognition.md`), `Moissanite-Labs/siliquant` (`bounds/bounds.out` §7 and `incentre-vortex-codebooks-2026-11-17`), and `Moissanite-Labs/fractal-neural-synthesis`, and verified the exact $d$-dimensional equations against our modules in `transverse-interp`.
+
+### 1. Exact High-Dimensional Law: Why Fractalized "Incentres-to-Vertices" Avoids Boundary Collapse and Hits $R = \sqrt{2}-1$
+In `Foundation-0/incentre-lattices`, slicing the $n$-cube $[-1,1]^n$ from its centre into $2n$ facet pyramids (the $\ell_\infty$ argmax cones) places each pyramid's insphere at axis coordinate $c = 2-\sqrt{2}$ with inradius $R = \sqrt{2}-1 = \tan(\pi/8)$ across **every** dimension $n \ge 2$.
+
+Carrying "incentres to vertices, fractalized" onto a $d$-simplex $\Delta^d = \mathrm{conv}(v_0,\dots,v_d)$ (such as a belief simplex in `polymer-lean/NonergodicBeliefSimplex.lean` or a simplicial activation cone) yields an exact closed-form scaling law that directly recovers the `incentre-lattices` silver-ratio constants [[claim:C-c3c6453c35a0]]:
+- Connecting the parent incentre $I^{(0)}$ of a regular $d$-simplex to all $d+1$ vertices splits $\Delta^d$ into $d+1$ child $d$-simplices (and $(d+1)^L$ regions at fractal depth $L$).
+- Each child simplex has 1 outer $(d-1)$-facet of volume $A_{\mathrm{base}}$ and $d$ lateral bisector facets meeting at $I^{(0)}$ with exact volume ratio
+$$
+\frac{A_{\mathrm{lat}}(d)}{A_{\mathrm{base}}(d)} = \sqrt{\frac{2}{d(d+1)}}
+$$
+verified against exact Gram determinants across $d \in \{2,3,4,8,16,64\}$ to max error $6.8 \times 10^{-16}$ [[claim:C-6d8764cf69d0]].
+- Because a simplex's incentre weights each vertex by its opposite $(d-1)$-facet volume, the child incentre $I^{(1)}$ retains interior weight on $I^{(0)}$ equal to
+$$
+\lambda_{\mathrm{inc}}^{(1)}(d) = \frac{1}{1 + \sqrt{\frac{2d}{d+1}}} \xrightarrow{d \to \infty} \frac{1}{1+\sqrt{2}} = \sqrt{2}-1 = R, \qquad 1 - \lambda_{\mathrm{inc}}^{(1)}(d) \xrightarrow{d \to \infty} 2-\sqrt{2} = c
+$$
+taking exact rational Pell convergents $\frac{3}{7}, \frac{5}{12}, \frac{17}{41}$ whenever $\frac{d(d+1)}{2} = m^2$ is a square-triangular dimension ($d = 8, 49, 288$) [[claim:C-c3c6453c35a0]].
+- At `Qwen2.5-1.5B` / `Gemma-4-E2B` hidden width $d = 1536$, incentre-to-vertex subdivision retains interior weight $\lambda_{\mathrm{inc}}^{(1)}(1536) = 0.41429252$ [[claim:C-8d6abcebebd1]], whereas centroid (barycentric / uniform mean-pooling) subdivision collapses onto the outer boundary face at $\lambda_{\mathrm{cent}}(1536) = \frac{1}{1537} = 0.00065062$ [[claim:C-f574693ec8d0]].
+
+### 2. Direct Connections to Neural Networks & `transverse-interp` Arms
+1. **ReLU / Gated Polytope Margins, Medial-Axis Routing & SAE Dead-Zones (`superposition-grokking/`, `polymer-lean/AffineBiasCollapse.lean`):**
+   - For unit-normal ReLU/gated hyperplanes $\{w_j^\top h + b_j = 0\}$, signed pre-activations equal perpendicular distances to kink walls. Within any bounded activation polytope, the incentre is the Chebyshev maximum-margin prototype (maximizing worst-case distance to activation kinks), and the incentre-to-vertex segments trace the medial-axis bisector skeleton ($w_a^\top h + b_a = w_b^\top h + b_b$), which is the exact decision boundary of Maxout / argmax / attention routing.
+   - Conversely, an affine-biased ReLU/TopK SAE (`AffineBiasCollapse.lean`, `simplex-polymer` E2a `4.50x` dead-zone MSE spike) carves an interior **dead-zone polytope** around $b_{\mathrm{dec}}$ whose insphere has radius $\min_i \theta_i / \|a_i\|_2$. Inside that insphere all sparse codes vanish, whereas recursive incentre-to-vertex folding (as in multi-layer sawtooth networks or `Inkling-2-Mini` / `sililoop` recurrent passes) splits that interior dead zone into $(d+1)^L$ active sub-simplices.
+2. **Why `GL(d)` Whitening (`whitened-platos-key/` & Issue `#3`) Is Mandatory Before Computing Neural Incentres:**
+   - Unlike the barycentre (which is $GL(d)$-affine equivariant), the Euclidean incentre depends on hyperplane angles/distances and is only **$O(d)$-equivariant** [[claim:C-408bb0da191f]]. Under an anisotropic basis gauge such as $\mathrm{diag}(1,4)$ (or `Qwen2.5-1.5B`'s $\kappa_{64} \approx 9.5 \times 10^5$), the unwhitened incentre pulls back with $0.2340$ $\ell_2$ drift [[claim:C-79b88dc8285a]], whereas the Mahalanobis/ZCA-whitened incentre $W^{-1} I(W\Delta)$ under $W = Q A^{-1}$ achieves $0.0$ drift across any $Q \in O(d)$ [[claim:C-dfa70e07657a]].
+   - This mirrors the rigidity decomposition in `incentre-lattices` Theorem 1 ($C_{44}=0$, $C_{11}/C_{12}=(n-1)^2$, $\binom{n}{2}$ zero-energy cross-polytope rotations): covariance whitening pins the symmetric strain metric, leaving exactly the $\binom{d}{2}$-dimensional orthogonal rotation group $O(d)$ resolved by Whitened Procrustes.
+3. **Honest Static-Quantization Ceiling (`siliquant`) vs. Multi-Scale Fractal & Hadamard Refinement (`BlockHadamardContraction`):**
+   - `Moissanite-Labs/siliquant` (`bounds/bounds.out` §7) already proved that the **single-step static** $2n$-point incentre set $\mathcal{F}_n$ ($t = 2-\sqrt{2}$) is $-1.214\text{ dB}$ worse than a hypercube as a flat codebook at $n=16$ ($G = 0.110216$ [[claim:C-5a39f9e3141b]] vs. $1/12$ [[claim:C-73da3d098927]]) because $2n$ axis points leave the $2^n$ spiky cube corners uncovered [[claim:C-408bb0da191f]].
+   - Two complementary operations resolve those corners: (a) `Block-H4` / `H_{16}` / `Had.16.3` Hadamard rotations map axis spikes $\pm \mathbf{e}_i$ directly onto cube vertices $\frac{1}{\sqrt{d}}(\pm 1)^d$, and (b) **fractalized incentre-to-vertex recursion** populates the corner sub-simplices hierarchically (hierarchical residual VQ / multi-pass refinement rather than a 1-step ring).
