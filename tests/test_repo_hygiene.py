@@ -191,7 +191,7 @@ def run_hygiene_check() -> dict[str, object]:
         if len(poly_ax_lines) != 400:
             failures.append(f"polymer_lean_verify_axioms_count:{len(poly_ax_lines)}!=400")
 
-    # Verify all 8 sealed package directories & core files exist
+    # Verify all 9 sealed package directories & core files exist
     required_files = (
         "README.md",
         "LICENSE",
@@ -230,6 +230,11 @@ def run_hygiene_check() -> dict[str, object]:
         "whitened-platos-key/verify_whitened_platos_key.py",
         "whitened-platos-key/verdict.json",
         "whitened-platos-key/REPORT.md",
+        "simplex-polymer/README.md",
+        "simplex-polymer/PROTOCOL.md",
+        "simplex-polymer/verify_simplex_polymer.py",
+        "simplex-polymer/verdict.json",
+        "simplex-polymer/REPORT.md",
     )
     for rel in required_files:
         if not (REPO_ROOT / rel).is_file():

@@ -3,7 +3,7 @@
 """Pure-stdlib offline verification harness for Transverse Interp.
 
 Supports isolated Lean 4.36.0 kernel replay + axiom audits and 3-mode
-isolated Python parity (-I -B -W error, -I -B, -I -O -B) across all eight packages.
+isolated Python parity (-I -B -W error, -I -B, -I -O -B) across all nine packages.
 Zero external dependencies and zero bare assert statements.
 """
 
@@ -175,6 +175,7 @@ def cmd_verify_arms() -> int:
         ("platos-key-base-instruct/verify_platos_key.py", ["--check", "--test"]),
         ("cross-family-stitching/verify_cross_family.py", ["--check", "--test"]),
         ("whitened-platos-key/verify_whitened_platos_key.py", ["--check", "--test"]),
+        ("simplex-polymer/verify_simplex_polymer.py", ["--check", "--test"]),
     )
     for script_rel, args in targets:
         out = _run_3mode(script_rel, args)
