@@ -29,4 +29,5 @@ verify-arms:
 clean:
 	rm -rf theory-lean/lean/.lake gl-gauge-theory/lean/.lake polymer-lean/lean/.lake __pycache__ tests/__pycache__ \
 		theory-lean/__pycache__ gl-gauge-theory/__pycache__ polymer-lean/__pycache__ superposition-grokking/__pycache__ \
-		real-llm-tomography/__pycache__ platos-key-base-instruct/__pycache__ cross-family-stitching/__pycache__
+		real-llm-tomography/__pycache__ platos-key-base-instruct/__pycache__ cross-family-stitching/__pycache__ \
+		whitened-platos-key/__pycache__
