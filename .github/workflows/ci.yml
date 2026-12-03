@@ -96,7 +96,7 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install numpy scipy
           python3 -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Verify Arms 2, 3, & 3B offline CPU rederivation, R5 controls, & 3x -I parity
+      - name: Verify Arms 2, 3, 3B, & 3C offline CPU rederivation, R5 controls, & 3x -I parity
         env:
           CUDA_VISIBLE_DEVICES: ""
           HF_HUB_OFFLINE: "1"

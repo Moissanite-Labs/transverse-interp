@@ -1,8 +1,8 @@
 # Transverse Interp (`Moissanite-Labs/transverse-interp`)
 
-**Transverse Defect Tomography & Geometric Interpretability: Pure-`Init` Lean 4.36.0 Neural DAG Proofs, Controlled Superposition & Grokking Benchmarks, Guarded Real-LLM Causal Showdowns, and Base $\leftrightarrow$ Instruct Geometric Bridging.**
+**Transverse Defect Tomography & Geometric Interpretability: Pure-`Init` Lean 4.36.0 Neural DAG Proofs, Controlled Superposition & Grokking Benchmarks, Guarded Real-LLM Causal Showdowns, and Base $\leftrightarrow$ Instruct & Cross-Family Geometric Bridging.**
 
-This repository packages six independently verified, self-contained interpretability research packages from Moissanite Labs (including **`906` Pure-`Init` Lean `4.36.0` declarations** across three formal libraries: `TransverseDAG` `191` + `GLGaugeTheory` `315` + `PolymerLean` `400`). Every module ships with deterministic offline verification, adversarial tamper controls, and strict reproducibility receipts — reporting **both verified theoretical/empirical wins and honestly falsified hypotheses** side by side with zero waivers and zero spin.
+This repository packages seven independently verified, self-contained interpretability research packages from Moissanite Labs (including **`906` Pure-`Init` Lean `4.36.0` declarations** across three formal libraries: `TransverseDAG` `191` + `GLGaugeTheory` `315` + `PolymerLean` `400`). Every module ships with deterministic offline verification, adversarial tamper controls, and strict reproducibility receipts — reporting **both verified theoretical/empirical wins and honestly falsified hypotheses** side by side with zero waivers and zero spin.
 
 ---
 
@@ -12,14 +12,15 @@ This repository packages six independently verified, self-contained interpretabi
 | :--- | :--- | :--- | :--- | :---: |
 | **[`theory-lean/`](theory-lean/)** *(Arm 1)* | Pure-`Init` Lean 4.36.0 DAG Core + `Decimal(96)` smooth/gated theory | **`191/191`** explicit Lean declarations live-audited (`packages=[]`, `0` Mathlib / `Classical.choice` / `sorryAx` / `bv_decide`); exact `Softplus`/`SiLU`/`GELU` 3rd-order depth separation & `SwiGLU`/`GeGLU` untied curl (`FD err <= 1e-26`); `6/6` gauge/boundary controls | Formal obstructions proved: `L=1` collapse, $\beta \to 0$ smooth washout, tied-block zero curl, clone-splitting blindness (`0th/1st/2nd` order), & `RMSNorm` Euler radial annihilation | **VERIFIED PASS** |
 | **[`superposition-grokking/`](superposition-grokking/)** *(Arm 2)* | Superposition ($d \in \{8,16,32\}$, $m/d \in \{2..8\}$) vs. SAEs + Grokking ($p \in \{97,113\}$) | Breaks linear rank wall at $m/d \in \{2,4\}$ (`d=16,m=64`: `4.00x` at **`253x` fewer FLOPs** than oracle-$m,k$ `TopK SAE`; `d=32,m=64`: `1.99x` at **`238x` fewer FLOPs**); **`0.996` F1** on dense isotropic inputs where SAEs collapse to `0.000`; $L=2$ vs $L=3$ twin AUC `1.000` (ReLU) / `0.915` (SwiGLU); `0` FP on linear & noisy nulls | **Crowding ceiling:** collapses at high density (`d=32,m=256`: `0.68x` vs `TopK SAE` `7.72x`); **Smooth bounded-$R$ ceiling:** `F1=0.000` at $R=2$ on `GELU`/`SiLU`/`SwiGLU` where sparse `TopK SAE` wins (`0.883`); SwiGLU requires 3rd-order $\Delta^2 \nabla F$; grokking strict Welch+flatness is **PARTIAL (`13/24` strict, `19/24` sep-only)** | **VERIFIED PARTIAL** |
-| **[`real-llm-tomography/`](real-llm-tomography/)** *(Arm 3)* | `7` guarded runs across `Inkling-2-Mini`, `Gemma-4-E2B-it`, `Qwen2.5-1.5B` Base/Instruct + quantized engines | **Observational separation PASS (`8/12`** strict AND vs BOTH `copy` & `shuffled`); **`Gemma-4-E2B` `20.4x` Henrici non-normality drop** across KV-sharing boundary (`L0..14` $\to$ `L15..34`, Holm `p=0.0020`); `Qwen2.5` Base$\to$Inst `loop_holonomy` (`cos=+0.664`, `p=0.0050`) & `d3_bending` (`cos=+0.780`, `p=0.0480`); `SiliQwen 2.0` BF16 parity (`r=0.948–0.975`); `Inkling` loop-pass IOI emergence (`+8.42` LD, `p=0.0030`) | **CAUSAL PAPER BAR FALSIFIED (`0` models cleared, `0` waivers):** **`EAP-IG` beats `TDT` on `9/9` native-model ablation AUC cells** (`0.884–0.945` vs `TDT_hyb` `0.792–0.936` & `TDT_pure` `0.623–0.919`); `EAP`/`HVP-AtP` dominate steering (`41.7–81.2%` vs `TDT_obl` `0–2.1%`); `SiliGemma V2` copy-contaminated; `Inkling` pass-4 Riccati globally non-specific *(see pending-audit `tr_eap` steering confound note below)* | **HONEST NEGATIVE (CAUSAL)** |
+| **[`real-llm-tomography/`](real-llm-tomography/)** *(Arm 3)* | `7` guarded runs across `Inkling-2-Mini`, `Gemma-4-E2B-it`, `Qwen2.5-1.5B` Base/Instruct + quantized engines | **Observational separation PASS (`8/12`** strict AND vs BOTH `copy` & `shuffled`); **`Gemma-4-E2B` `20.4x` Henrici non-normality drop** across KV-sharing boundary (`L0..14` $\to$ `L15..34`, Holm `p=0.0020`); `Qwen2.5` Base$\to$Inst `loop_holonomy` (`cos=+0.664`, `p=0.0050`) & `d3_bending` (`cos=+0.780`, `p=0.0480`); `SiliQwen 2.0` BF16 parity (`r=0.948–0.975`); `Inkling` loop-pass IOI emergence (`+8.42` LD, `p=0.0030`) | **CAUSAL PAPER BAR FALSIFIED (`0` models cleared, `0` waivers):** **`EAP-IG` beats `TDT` on `9/9` native-model ablation AUC cells** (`0.884–0.945` vs `TDT_hyb` `0.792–0.936` & `TDT_pure` `0.623–0.919`); `EAP`/`HVP-AtP` dominate steering (`41.7–81.2%` vs `TDT_obl` `0–2.1%`); `SiliGemma V2` copy-contaminated; `Inkling` pass-4 Riccati globally non-specific *(see sealed `tr_eap` confound catch in [`cross-family-stitching/`](cross-family-stitching/) below)* | **HONEST NEGATIVE (CAUSAL)** |
 | **[`platos-key-base-instruct/`](platos-key-base-instruct/)** *(Arm 3B)* | `Qwen2.5-1.5B` Base $\leftrightarrow$ Instruct geometric bridge & zero-shot grafting | **Two sharp empirical discoveries:** (1) **`mKNN(k=10)` strongly anti-correlates with functional counterfactual swap** across depth (`base->inst` $\rho_s = -0.7253$, `p_blk=0.0335`, `p_circ=0.0357`; `inst->base` $\rho_s = -0.6825$, `p_blk=0.0225`); (2) **Prefix-KV dominance:** last-token-only grafting gives `0.0%` self-swap across `L0..L19` while deep layers (`L22..L27`) recover `56.2–59.4%` | **Bridge & curl-tracking hypotheses FALSIFIED:** neither Procrustes `sR` (`R^2=0.944`) nor Oblique `P_obl` (`R^2=0.947`, which degenerated to `k_eff == m_eff` subspace Ridge on `56/56` fits) beat `Identity` (`R^2=0.962/0.966`) on shared-init weights; autocorrelation-adjusted inference (`ac1=0.964`, `n_eff=0.51`) fails; `0` curl/D3 predictors track bridge gaps; `l_val*` (`L13`/`L5`) gets `0.0%` factual swap | **HONEST NEGATIVE + 2 DISCOVERIES** |
+| **[`cross-family-stitching/`](cross-family-stitching/)** *(Arm 3C)* | Nested 4-fold inner-CV curl steering (`Qwen2.5` Base/Inst, `Gemma-4-E2B`) + zero-shared-init `Gemma-4-E2B` $\leftrightarrow$ `Qwen2.5-1.5B` bridging | **`tr_eap` confound isolated + cross-family geometry & full-prefix unlock:** (1) Removing `tr_eap` drops gradient-free `tdt_skew_curl` to `0.0–8.3%` while `EAP` clears `3` cells (`Holm p=0.0045`, max `util_cap KL=0.1498`); (2) Cross-family `sR` drops (`R^2=0.1956/0.1938`) vs `W_lin` (`0.9292/0.6630`) & strict `k<m` `P_obl` (`0.8800/0.5086`, `+80.22%/+34.49%` NMSE red, `HAC p=0.0000`); (3) Full-prefix Qwen self-swap reaches **`100.0%`** (vs `3.1%` LT); `Q->G` `d13` `W_lin` reaches `KL=0.1678 / 93.0%` Top-1 (`P_obl` mid KL red `+66.07%`, `p=0.0010`) | **HONEST NEGATIVE ON CURL & CROSS-FAMILY CAUSAL/TRACKING GATES:** `0` gradient-free curl cells beat baselines; `sR` misses `0.25` mid-depth floor & `LayerPerm` (`0.1787/0.1781`); `G->Q` `d19` nulls reach `46.9–53.1%` FP swap & `Q->G` `d13` counterfactual swap is `0.0%` (`1.6%` Gemma self-swap); `0/20` `D_skew`/`D3` tracking predictors pass; `mKNN` anti-correlation ($\rho_s = -0.479 / -0.397$) is non-significant on `circ_shift` (`p=0.1071/0.2500`, CIs straddle `0`) | **HONEST NEGATIVE (SEALED)** |
 | **[`gl-gauge-theory/`](gl-gauge-theory/)** *(Arm 4)* | Pure-`Init` Lean 4.36.0 `GL(d)` Gauge, Hankel Rank, & Kronecker Spectral Theory + exact-`Fraction` verifier | **`315/315`** explicit Lean declarations (`220` theorems) live-audited (`packages=[]`, `185 []`, `23 [propext]`, `1 [Quot.sound]`, `106 [propext, Quot.sound]`; `657/657` full-env `Lean.collectAxioms`, `0` `Classical.choice`/`sorryAx`); quantitative scaled `O(d)` Procrustes lower bound vs. whitened recovery & `qField` isotropic 1-NN (`mKNN`) inversion witness; constructive Vandermonde/periodic/direct-sum Hankel lower bounds (`4+8=12`); arbitrary-dimension Walsh–Hadamard & Kronecker `Fourier x Walsh` PMI diagonalization; `4/4` exact-`Q` oracles & `27/27` tamper controls | Strict finite-dimensional algebraic scope over `OrderedCharZeroField`/`QRat`; repeated-node sharpness boundary (`rank <= 1`, exact rank `1` when `m >= 1` and total weight `!= 0`, including `lam = 0`); SVD factors are hypotheses in the Procrustes lift; zero empirical LLM benchmark claims inside the formal package | **VERIFIED PASS** |
 | **[`polymer-lean/`](polymer-lean/)** *(Polymer Pack)* | Pure-`Init` Lean 4.36.0 Belief-Simplex, Affine-Bias SAE, Prefix-KV Bypass, & Periodic Quantization Warp + exact-`Fraction` verifier | **`400/400`** explicit Lean declarations (`266` theorems) live-audited (`packages=[]`, `278 []`, `36 [propext]`, `2 [Quot.sound]`, `84 [propext, Quot.sound]`; `640/640` full-env `Lean.collectAxioms`, `18/18` live kernel-pinned milestone types, `0` `Classical.choice`/`sorryAx`); non-ergodic belief-simplex regrouping (`-275/168`), ReLU/TopK dead-zone variance floor & bimodal splitting, selective prefix-KV patching `iff` & `rd_all` vs. readout-aligned `FP` cancellation, `P=2/4/8` (`F[sqrt(2)]`) Parseval, `Block-H4`/`Sylvester H_16` invariance, `P=8 -> P=4/2` leakage & `100x` outlier amplification; `4/4` R5 sci & `28/28` tamper controls | Strict finite-dimensional algebraic/rational scope over `OrderedCharZeroField`/`QRat`/`ExtSqrt2`; coupled cross-block leak breaks face invariance (`1/4`), nonzero firing avoids `b_dec` collapse, partial-anchor masks fail bypass kill (`rd_last=1/2`, `rd_older=1`), and outlier protection eliminates `100x -> 1x` amplification; zero empirical LLM claims inside the formal package | **VERIFIED PASS** |
 
 > [!IMPORTANT]
-> **Pending-Audit Steering Confound Disclosure (Active Arm 3C Follow-Up — Not Yet Sealed Here):**
-> In Arm 3 (`real-llm-tomography/`), `TDT_skew` appeared to reach `54.2%` IOI steering flips on `Qwen2.5-1.5B` Base and Instruct (still trailing `EAP` `62.5–81.2%`). Our active nested 4-fold inner-CV follow-up (**Arm 3C**, currently undergoing independent external audit and therefore not yet sealed into this repository) proved that this `54.2%` figure was a **train-split `tr_eap` anchor-selection confound**: strictly gradient-free curl steering (`TDT_curl` / `TDT_unsup`) collapses to **`2.1–8.3%`** on `Qwen2.5-1.5B` (indistinguishable from `Sym-J^TJ` `5.2–7.3%`, `CAA` `3.1–9.4%`, and `RandOrth` `3.1–6.2%`), whereas `EAP` retains **`56.2–71.9%`** (`Holm p = 0.0045`). Do not cite Arm 3's `54.2%` `TDT_skew` flip rate as a gradient-free curl win.
+> **Sealed Steering Confound Resolution ([`cross-family-stitching/`](cross-family-stitching/), Part C1):**
+> In Arm 3 (`real-llm-tomography/`), `TDT_skew` appeared to reach `54.2%` IOI steering flips on `Qwen2.5-1.5B` Base and Instruct (still trailing `EAP` `62.5–81.2%`). Our now-sealed nested 4-fold inner-CV follow-up (**[`cross-family-stitching/`](cross-family-stitching/)**, zero test-fold selection, max applied `util_cap KL = 0.1498 <= 0.15`, `Gemma-4-E2B` true `sliding_window=512` mask enforced) confirmed that this `54.2%` figure was a **train-split `tr_eap` anchor-selection confound**: `tdt_skew_arm3` (anchored on `[tr_diff, tr_eap]`) reproduces `56.2%` / `49.0%` on `Qwen2.5-1.5B` Base/Instruct IOI, whereas removing the `tr_eap` anchor drops strictly gradient-free **`tdt_skew_curl`** to **`0.0–8.3%`** (`tdt_skew_unsup`: `0.0–5.2%`), indistinguishable from `Sym-J^TJ` (`0.0–7.3%`), `CAA` (`0.0–9.4%`), and `RandOrth` (`0.0–6.2%`), while `EAP` clears `3` non-vacuity cells (`qwen_base/ioi` `71.9%`, `qwen_inst/ioi` `56.2%`, `qwen_inst/induction` `17.7%`, all Holm `p = 0.0045`). Do not cite Arm 3's `54.2%` `TDT_skew` flip rate as a gradient-free curl win.
 
 ---
 
@@ -134,9 +135,26 @@ Testing Orthogonal Procrustes (`sR`), Ridge (`W_lin`), and Oblique Biorthogonal 
 
 ---
 
+## 7. Nested Inner-CV Curl Steering & True Cross-Family Plato's Key (`cross-family-stitching/`)
+
+Using exact **1-to-1 character-offset token alignment** and strict global **surface + entity + target + stem + prefix-4 disjointness** (`0/0/0/0` cross-split overlaps across `Train=480` / `Val=96` / `Test=128` prompts) plus strictly nested 4-fold CV (`0` test-fold selection, `max util_cap KL = 0.1498 <= 0.15`), Arm 3C establishes three decisive empirical facts:
+
+1. **Part C1 — `tr_eap` Steering Confound Isolated (`0` Gradient-Free Curl Cells Pass):** Across `Qwen2.5-1.5B` Base, `Qwen2.5-1.5B-Instruct`, and `Gemma-4-E2B-it` (`ioi`, `induction`, `factual`), `tdt_skew_arm3` (using `[tr_diff, tr_eap]`) hits `56.2%` / `49.0%` on `Qwen2.5` Base/Instruct `ioi`, whereas removing `tr_eap` drops gradient-free `tdt_skew_curl` to **`0.0–8.3%`** (`tdt_skew_unsup`: `0.0–5.2%`), matching `Sym-J^TJ` (`0.0–7.3%`), `CAA` (`0.0–9.4%`), and `RandOrth` (`0.0–6.2%`), while `EAP` clears `3` cells (`71.9%` / `56.2%` / `17.7%`, Holm `p = 0.0045`).
+2. **Part C2A — Zero-Shared-Init Cross-Family Geometry (`Gemma-4-E2B` $\leftrightarrow$ `Qwen2.5-1.5B`):** Without shared initialization, Orthogonal Procrustes (`sR`) collapses to `R^2 = 0.1956` (`gemma4_to_qwen`, mid `0.1921`) and `0.1938` (`qwen_to_gemma4`, mid `0.1913`), barely above `LayerPerm` (`0.1787` / `0.1781`) and below the `0.25` floor. Unconstrained Ridge (`W_lin`) achieves **`R^2 = 0.9292 / 0.6630`**, and strict `k < m` Real-Schur Oblique (`P_obl`, enforced across `28/28` layers; `256D` subspace-ridge `k=m=256` reference `0.8890 / 0.5104`) reaches **`R^2 = 0.8800 / 0.5086`** (`+0.6242 / +0.2944` over `max(sR, sR_pca)` [`0.2557 / 0.2142`], Holm `p = 0.0010`, `+80.22% / +34.49%` relative NMSE reduction, `HAC p = 0.0000`).
+3. **Part C2B — Full-Prefix Grafting, `Q->G` `d13` Continuity, & Autocorrelation-Adjusted `mKNN`:**
+
+| Direction (`i_val*` / Mid) | `sR` $R^2$ | `W_lin` $R^2$ | `P_obl` $R^2$ (`k<m`) | `i_val*` FP KL (`W_lin` / `P_obl` / `sR`) | `i_val*` FP Top-1 (`W_lin` / `P_obl`) | `i_val*` Self-Swap (FP / LT) | `mKNN` vs. FP Swap $\rho_s$ (`circ` / `blk` / `HAC p`; `CBB CI`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `gemma4_to_qwen` (`d19->L19`) | `0.1956` | **`0.9292`** | `0.8800` | `4.1485` / `7.7110` / `7.2719` | `18.0%` / `3.1%` | **`100.0%` / `3.1%`** | `-0.479` (`0.1071` / `0.0430` / `0.0503`; `[-0.75,+0.21]`) |
+| `qwen_to_gemma4` (`d13->L16`) | `0.1938` | **`0.6630`** | `0.5086` | **`0.1678`** / `0.4126` / `1.5317` | **`93.0%` / `73.4%`** | `1.6%` / `1.6%` | `-0.397` (`0.2500` / `0.1279` / `0.0915`; `[-0.70,+0.01]`) |
+
+- Full-prefix injection unlocks **`100.0%` Qwen self-swap** (vs. `3.1%` last-token at `d19->L19`, `100.0%` vs `5.1%` across `d5..d22`) and peak cross-family FP swaps at `d26` (`92.2% sR / 93.8% P_obl`) and `d27` (`89.1% sR / 90.6% P_obl`). However, at `d19` matched nulls (`random_orth_null` `46.9%`, `layer_perm_null` `53.1%`) confound cross-family swap (`sR` `46.9%`, `P_obl` `51.6%`, `W_lin` `59.4%`), at `d13->L16` `Q->G` counterfactual swap is `0.0%`, `0/20` `D_skew`/`D3` predictors track bridge gaps, and cross-family `mKNN` anti-correlation fails strict `circ_shift` / `CBB` / `MBB` CIs.
+
+---
+
 ## Energy Efficiency & Power Profile
 
-All GPU experiments (`real-llm-tomography/` and `platos-key-base-instruct/`) executed strictly 1 model per isolated worker process on a single laptop RTX 3080 (`8 GiB` VRAM, `peak VRAM <= 6.18 GiB`, worker post-teardown `alloc = 0 B`, parent post-exit `nvidia-smi = 2.0 MiB`) with 20 Hz timestamped NVML power and clock-throttle polling. Arm 1 (`theory-lean/`), Arm 2 (`superposition-grokking/`), Arm 4 (`gl-gauge-theory/`), and `polymer-lean/` are strictly CPU-only (`0` GPU invocations; NVML telemetry: `Not recorded (CPU-only)`).
+All GPU experiments (`real-llm-tomography/`, `platos-key-base-instruct/`, and `cross-family-stitching/`) executed strictly 1 model per isolated worker process on a single laptop RTX 3080 (`8 GiB` VRAM, `peak VRAM <= 6.18 GiB`, worker post-teardown `alloc = 0 B`, parent post-exit `nvidia-smi = 2.0 MiB`) with 20 Hz timestamped NVML power and clock-throttle polling. Arm 1 (`theory-lean/`), Arm 2 (`superposition-grokking/`), Arm 4 (`gl-gauge-theory/`), `polymer-lean/`, and `cross-family-stitching` `c2_fit_bridges_cpu` (`2.2050 GiB` RSS, `483.6s`) are strictly CPU-only (`0` GPU invocations; NVML telemetry: `Not recorded (CPU-only)`).
 
 > *Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).*
 
@@ -153,6 +171,11 @@ All GPU experiments (`real-llm-tomography/` and `platos-key-base-instruct/`) exe
 | `platos-key-base-instruct` / `extract_inst` | `3.18` | `35.9` | `64.86` | `0.6469` | `0.06426` | `73.0` | `0x404` |
 | `platos-key-base-instruct` / `graft_base_to_inst` | `3.25` | `90.1` | `76.93` | `1.9249` | `0.01524` | `80.0` | `0x4` |
 | `platos-key-base-instruct` / `graft_inst_to_base` | `3.25` | `90.8` | `76.48` | `1.9297` | `0.01528` | `78.0` | `0x4` |
+| `cross-family-stitching` / `c1_c2_qwen_base` | `3.00` | `195.5` | `75.77` | `4.1144` | `0.01523` | `80.0` | `0x404` |
+| `cross-family-stitching` / `c1_qwen_inst` | `3.00` | `174.1` | `76.30` | `3.6904` | `0.01376` | `77.0` | `0x404` |
+| `cross-family-stitching` / `c1_c2_gemma4` | `4.48` | `329.8` | `73.90` | `6.7693` | `0.02380` | `77.0` | `0x404` |
+| `cross-family-stitching` / `c2_graft_gemma4_to_qwen` | `3.10` | `171.7` | `76.93` | `3.6695` | `0.01694` | `77.0` | `0x404` |
+| `cross-family-stitching` / `c2_graft_qwen_to_gemma4` | `4.64` | `270.7` | `77.71` | `5.8424` | `0.02434` | `76.0` | `0x404` |
 
 *(Per-stage denominators are logged verbatim inside each module's `REPORT.md` and `metrics_*.json`; `J/tok` is not cross-stage comparable between extraction and grafting sweeps.)*
 
@@ -185,6 +208,12 @@ transverse-interp/
 │   ├── metrics_*.json           #   5 real measured GPU/CPU stage receipts
 │   ├── verdict.json             #   Canonical derived verdict + autocorrelation/rank diagnostics
 │   └── REPORT.md                #   Programmatically rendered Arm 3B report
+├── cross-family-stitching/      # Arm 3C: Nested inner-CV curl steering & Gemma-4-E2B <-> Qwen2.5-1.5B bridging
+│   ├── PROTOCOL.md              #   Locked nested-CV & cross-family stitching protocol
+│   ├── verify_cross_family.py   #   Offline CPU verifier (--check, --test, 31 R5 controls, --assemble)
+│   ├── metrics_*.json           #   6 real measured GPU/CPU stage receipts
+│   ├── verdict.json             #   Canonical derived verdict + autocorr/disjointness/rank diagnostics
+│   └── REPORT.md                #   Programmatically rendered Arm 3C report
 ├── gl-gauge-theory/             # Arm 4: Pure-Init Lean 4.36.0 GL(d) Gauge/Hankel/Walsh (315 decls, Apache-2.0)
 │   ├── lean/                    #   GLGaugeTheory/{FieldQ,BilinearGLGaugeObstruction,HankelRankLowerBound,KroneckerWalshSpectral}.lean + VerifyAxioms.lean
 │   ├── verify_gl_gauge.py       #   Zero-float exact-Fraction verifier (--standalone --check --test, 27 tamper controls)
@@ -202,7 +231,7 @@ transverse-interp/
 ├── tests/
 │   └── test_repo_hygiene.py     # Zero-leak, zero-internal-ID, strict JSON, AST, & Lean pure-Init gate
 ├── .github/workflows/
-│   ├── ci.yml                   # Lean 4.36.0 kernel replay + 3x isolated Python parity across all 4 arms
+│   ├── ci.yml                   # Lean 4.36.0 kernel replay + 3x isolated Python parity across all 7 packages
 │   └── codeql.yml               # Python & Actions static security analysis
 ├── Makefile                     # One-command offline verification targets
 └── LICENSE                      # MIT License
@@ -212,7 +241,7 @@ transverse-interp/
 
 ## Quickstart (CPU-Only Offline Verification)
 
-All six packages verify offline on CPU with zero downloaded model weights and zero GPU requirements:
+All seven packages verify offline on CPU with zero downloaded model weights and zero GPU requirements:
 
 ```bash
 # 1. Pure-stdlib repository hygiene & leak gate (3x isolated Python parity)
@@ -230,7 +259,7 @@ make verify-gl-gauge
 # 5. Polymer Pack: Live Lean 4.36.0 Belief-Simplex/SAE/Prefix-KV/Quant-Warp verification & 28 tamper controls
 make verify-polymer-lean
 
-# 6. Arms 2, 3, & 3B: Offline CPU receipt re-derivation, R5 tamper controls, & self-tests
+# 6. Arms 2, 3, 3B, & 3C: Offline CPU receipt re-derivation, R5 tamper controls, & self-tests
 #    (requires numpy, scipy, and CPU-only torch)
 PYTHON=python3 make verify-arms
 ```
@@ -240,13 +269,12 @@ PYTHON=python3 make verify-arms
 ## Active Research & Roadmap
 
 See the open **Breakthrough & Roadmap Tracker** issue on this repository for:
-- **Arm 3C *(pending external audit)*:** Strictly nested inner-CV curl steering (confirming the `tr_eap` anchor confound) and true zero-shared-init cross-family bridging (`Gemma-4-E2B` $\leftrightarrow$ `Qwen2.5-1.5B`, where Orthogonal Procrustes drops to $R^2 = 0.21$ while Ridge reaches $R^2 = 0.936$, full-prefix grafting unlocks `95.1%` Qwen self-swap, and `mKNN` anti-correlation reproduces at $\rho_s = -0.777, p = 0.0005$).
-- **Arm 3D *(active)*:** Testing **Whitened / ZCA Procrustes** ($W_{\mathrm{white}} = \Sigma_Y^{1/2} R \Sigma_X^{-1/2}$) and **Readout-Weighted / Whitened Alignment** (`mKNN_white`, `CKA_readout`) across `Qwen2.5-1.5B`, `Gemma-4-E2B`, and `Inkling-2-Mini` to determine whether anisotropic spectrum whitening closes the cross-family `sR` $\to$ `W_lin` gap and flips `mKNN`'s negative correlation into a positive causal graftability predictor.
+- **Arm 3D *(active)*:** Testing **Whitened / ZCA Procrustes** ($W_{\mathrm{white}} = \Sigma_Y^{1/2} R \Sigma_X^{-1/2}$) and **Readout-Weighted / Whitened Alignment** (`mKNN_white`, `CKA_readout`) across `Qwen2.5-1.5B`, `Gemma-4-E2B`, and `Inkling-2-Mini` to determine whether anisotropic spectrum whitening closes `cross-family-stitching/`'s cross-family `sR` (`0.1956/0.1938`) $\to$ `W_lin` (`0.9292/0.6630`) gap and flips `mKNN`'s negative correlation into a positive causal graftability predictor.
 
 ---
 
 ## License
 
-The repository root, verification harness, and Arms 1–3B (`theory-lean/`, `superposition-grokking/`, `real-llm-tomography/`, `platos-key-base-instruct/`, `tests/`) are licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
+The repository root, verification harness, and Arms 1–3C (`theory-lean/`, `superposition-grokking/`, `real-llm-tomography/`, `platos-key-base-instruct/`, `cross-family-stitching/`, `tests/`) are licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
 
 The self-contained formal packages (`gl-gauge-theory/` and `polymer-lean/`) are licensed under the **Apache License, Version 2.0** (`SPDX-License-Identifier: Apache-2.0`; see [`gl-gauge-theory/LICENSE`](gl-gauge-theory/LICENSE) and [`polymer-lean/LICENSE`](polymer-lean/LICENSE)), which is permissively compatible with the MIT-licensed repository components and preserves each package's upstream license verbatim.

@@ -191,7 +191,7 @@ def run_hygiene_check() -> dict[str, object]:
         if len(poly_ax_lines) != 400:
             failures.append(f"polymer_lean_verify_axioms_count:{len(poly_ax_lines)}!=400")
 
-    # Verify all 6 sealed arm directories & core files exist
+    # Verify all 7 sealed package directories & core files exist
     required_files = (
         "README.md",
         "LICENSE",
@@ -222,6 +222,10 @@ def run_hygiene_check() -> dict[str, object]:
         "platos-key-base-instruct/verify_platos_key.py",
         "platos-key-base-instruct/verdict.json",
         "platos-key-base-instruct/REPORT.md",
+        "cross-family-stitching/PROTOCOL.md",
+        "cross-family-stitching/verify_cross_family.py",
+        "cross-family-stitching/verdict.json",
+        "cross-family-stitching/REPORT.md",
     )
     for rel in required_files:
         if not (REPO_ROOT / rel).is_file():
