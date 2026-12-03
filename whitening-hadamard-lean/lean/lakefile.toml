@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "WhiteningHadamard"
+version = "0.1.0"
+license = "Apache-2.0"
+defaultTargets = ["WhiteningHadamard"]
+
+[[lean_lib]]
+name = "WhiteningHadamard"
+globs = ["WhiteningHadamard", "WhiteningHadamard.*"]

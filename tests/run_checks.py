@@ -120,7 +120,13 @@ def cmd_lean() -> int:
     rc2 = _verify_lean_package("gl-gauge-theory/lean", "GLGaugeTheory", 315, env)
     if rc2 != 0:
         return rc2
-    return _verify_lean_package("polymer-lean/lean", "PolymerLean", 400, env)
+    rc3 = _verify_lean_package("polymer-lean/lean", "PolymerLean", 400, env)
+    if rc3 != 0:
+        return rc3
+    rc4 = _verify_lean_package("whitening-hadamard-lean/lean", "WhiteningHadamard", 272, env)
+    if rc4 != 0:
+        return rc4
+    return cmd_verify_whitening_hadamard()
 
 
 def cmd_test_hygiene() -> int:
@@ -168,6 +174,18 @@ def cmd_verify_polymer_lean() -> int:
     return 0
 
 
+def cmd_verify_whitening_hadamard() -> int:
+    home = os.path.expanduser("~")
+    path_env = {"PATH": f"{home}/.elan/bin:" + os.environ.get("PATH", "")}
+    out = _run_3mode(
+        "whitening-hadamard-lean/verify_whitening_hadamard.py",
+        ["--standalone", "--check", "--test"],
+        extra_env=path_env,
+    )
+    sys.stdout.write(out)
+    return 0
+
+
 def cmd_verify_arms() -> int:
     targets = (
         ("superposition-grokking/verify_superposition_grokking.py", ["--check", "--test"]),
@@ -192,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--verify-theory", action="store_true")
     group.add_argument("--verify-gl-gauge", action="store_true")
     group.add_argument("--verify-polymer-lean", action="store_true")
+    group.add_argument("--verify-whitening-hadamard", action="store_true")
     group.add_argument("--verify-arms", action="store_true")
     args = parser.parse_args(argv)
 
@@ -207,6 +226,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_verify_gl_gauge()
     if args.verify_polymer_lean:
         return cmd_verify_polymer_lean()
+    if args.verify_whitening_hadamard:
+        return cmd_verify_whitening_hadamard()
     if args.verify_arms:
         return cmd_verify_arms()
     return 2

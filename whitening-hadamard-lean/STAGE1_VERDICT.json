@@ -1,0 +1,171 @@
+{
+  "schema": "whitening_hadamard_lean_stage1_v1",
+  "arm": "WhiteningHadamard",
+  "execution_mode": "CPU_ONLY",
+  "axiom_verification_mode": "live_lean_isolated_tmp",
+  "anchor_mode": "standalone",
+  "gate_verification_scope": {
+    "in_script_gates": [
+      "G1_live_pure_init_lean_axioms",
+      "G2_whitening_gauge_invariance",
+      "G3_gram_schmidt_qr_factorization",
+      "G4_block_hadamard_contraction",
+      "G5_r5_controls_and_hygiene"
+    ],
+    "external_cli_gates_required": [
+      "3x -I bit-identical parity (-I -B, -I -O -B, -I -B -W error) on --standalone --check --test"
+    ]
+  },
+  "overall_pass": true,
+  "kill_gates": {
+    "G1_live_pure_init_lean_axioms": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Isolated /tmp Lean 4.36.0 version probe + lake build (0 warnings, packages=[]) + leanchecker --fresh + 1-to-1 VerifyAxioms.lean <= [propext, Quot.sound] + full-env Lean.collectAxioms (0 unaudited, 0 forbidden) + 24 kernel-pinned milestone signatures"
+    },
+    "G2_whitening_gauge_invariance": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Orthogonal dotProd & sqNorm invariance, Mahalanobis & GL(d) whitened Gram/trace/Frobenius equivariance, trace conjugation & two-sided Frobenius invariance, whitened bisector/incentre margin invariance, diag(1,4) Procrustes >= 9/2 vs ZCA 0 separation, Pell d=8 (3/7 > 1/9) witness"
+    },
+    "G3_gram_schmidt_qr_factorization": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Constructive dite-based Gram-Schmidt basis free of Classical.choice, pairwise mutual orthogonality, residual orthogonality, Pythagorean/Parseval conservation, exact V = U R and V^T V = R^T D R factorizations, 3-vector QRat witness (norms 2, 3/2, 4/3)"
+    },
+    "G4_block_hadamard_contraction": {
+      "status": "PASS",
+      "scope": "in_script",
+      "requirement": "Exact H_4^T H_4 = 4 I_4 and Sylvester H_16^T H_16 = 16 I_16, H_4/H_16/Block-H4 inner-product & norm scaling, coordinate & iterated contraction monotonicity, dynamic-range group quantization squared-error monotonicity, spike-spreading (1 -> 1/4 -> 1/16) & step-error contraction (1/16 -> 1/64 -> 1/256) witnesses"
+    },
+    "G5_r5_controls_and_hygiene": {
+      "status": "PASS",
+      "scope": "in_script_plus_external_cli_gates_required",
+      "requirement": "4/4 R5 scientific controls + lstat/O_NOFOLLOW/fstat-parity/strict JSON/alias-aware AST hygiene; external 3x -I parity required"
+    }
+  },
+  "lean_static_audit": {
+    "lean_toolchain": "leanprover/lean4:v4.36.0",
+    "manifest_packages_count": 0,
+    "total_explicit_decls": 272,
+    "total_theorems": 200,
+    "per_module_counts": {
+      "WhiteningHadamard/FieldQ.lean": {
+        "decl_count": 193,
+        "theorem_count": 144
+      },
+      "WhiteningHadamard/WhiteningGauge.lean": {
+        "decl_count": 17,
+        "theorem_count": 13
+      },
+      "WhiteningHadamard/GramSchmidtQR.lean": {
+        "decl_count": 32,
+        "theorem_count": 22
+      },
+      "WhiteningHadamard/BlockHadamardContraction.lean": {
+        "decl_count": 30,
+        "theorem_count": 21
+      }
+    }
+  },
+  "lean_live_audit": {
+    "lean_version_observed": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "lake_version_observed": "Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+    "lake_build_rc": 0,
+    "leanchecker_rc": 0,
+    "verify_axioms_rc": 0,
+    "audited_decls": 272,
+    "zero_axiom_decls": 181,
+    "propext_only_decls": 11,
+    "quot_sound_only_decls": 3,
+    "propext_and_quot_sound_decls": 77,
+    "classical_choice_count": 0,
+    "sorry_ax_count": 0,
+    "reduce_bool_or_compiler_count": 0,
+    "full_env_constants_audited": 474,
+    "full_env_unaudited_decls": 0,
+    "full_env_forbidden_axioms": 0,
+    "milestone_signatures_pinned": 24
+  },
+  "exact_q_oracles": {
+    "whitening_gauge_invariance": {
+      "gl_gram_trace": "61/8",
+      "diag14_procrustes_min_frob_sq": "9/2",
+      "diag14_zca_frob_sq": "0",
+      "pell_d8_incentre_weight": "3/7",
+      "pell_d8_centroid_weight": "1/9",
+      "exact_pass": true
+    },
+    "gram_schmidt_qr_factorization": {
+      "witness_sq_norms": [
+        "2",
+        "3/2",
+        "4/3"
+      ],
+      "v2_projection_sq_norm": "2/3",
+      "qr_frob_discrepancy": "0",
+      "gram_frob_discrepancy": "0",
+      "exact_pass": true
+    },
+    "block_hadamard_contraction": {
+      "spike_coord0_energy_raw_h4_h16": [
+        "1",
+        "1/4",
+        "1/16"
+      ],
+      "quant_sq_err_raw_h4_h16": [
+        "1/16",
+        "1/64",
+        "1/256"
+      ],
+      "h16_quant_sq_err_reduction_factor": "16",
+      "exact_pass": true
+    }
+  },
+  "r5_scientific_controls": {
+    "R5_S1_unwhitened_gl_gram_drifts": {
+      "pass": true,
+      "gram_frob_drift_sq": "225"
+    },
+    "R5_S2_nonorthogonal_shear_breaks_norm": {
+      "pass": true,
+      "sq_norm_distortion": "8"
+    },
+    "R5_S3_incomplete_gs_leaves_correlation": {
+      "pass": true,
+      "residual_dot_u1": "1/2"
+    },
+    "R5_S4_unrotated_spike_amplifies_quant_error": {
+      "pass": true,
+      "unrotated_vs_h16_ratio": "16"
+    }
+  },
+  "hygiene": {
+    "source_files_scanned": 12,
+    "ast_nodes_audited": 20828,
+    "pure_q_functions_audited": 18,
+    "crlf_count": 0,
+    "symlink_count": 0,
+    "elf_count": 0,
+    "pycache_or_lake_count": 0
+  },
+  "file_sha256": {
+    "lean_sources": {
+      "WhiteningHadamard.lean": "9b9ca36a0424d202328e1b039a3ecd5677a2bc3b0d125fb977a7989b40881aba",
+      "WhiteningHadamard/FieldQ.lean": "62c9025157f7985957c78d22045f14cda3132d56e5941c4b3e1c8b130d8b9d17",
+      "WhiteningHadamard/WhiteningGauge.lean": "0576c0d91c0e9bb98e59e39fd203212e393d32622aca551fc1adefae1cc40fb2",
+      "WhiteningHadamard/GramSchmidtQR.lean": "a8d63531561b4228087dc3917a17d467b54798acd5bbc757a9efc7646dcdc75e",
+      "WhiteningHadamard/BlockHadamardContraction.lean": "9d5247a61e339c6657216b6df6365201f0c07ca9563a9e8b2fb536973e60acce",
+      "VerifyAxioms.lean": "c567699a42155f8af3f85968c719725480a119cedde267585d772862eece26d8"
+    },
+    "package_and_verifier": {
+      "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+      "lakefile.toml": "64f51f15807a7aadf96e9172b93189024b445ba3681a103d90ef314e8fbfdfff",
+      "lake-manifest.json": "b95690f00257e3a717b559602606bb1782d4d97bc60dd90ac826135638270063",
+      "LICENSE": "a299256283014504a6cd0a67461bbe379119e6e30e5c7ee45dde06db5923fa41",
+      "README.md": "a14867cd30e986154a4cade4b1c7b5cce8f39fe04b3aa5c0412596ff6b345c44",
+      "verify_whitening_hadamard.py": "57af6597bef5e25604232bd6a2f6231c13d81eb7b56ec98a0ea01bb88d3afd4a"
+    }
+  },
+  "payload_sha256": "edba62127839512b36fe9c26c4849130454173f6156f3377e44caa2765c8a706"
+}

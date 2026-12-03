@@ -191,6 +191,26 @@ def run_hygiene_check() -> dict[str, object]:
         if len(poly_ax_lines) != 400:
             failures.append(f"polymer_lean_verify_axioms_count:{len(poly_ax_lines)}!=400")
 
+    # Verify WhiteningHadamard Pure-Init manifest & 272 #print axioms lines
+    wh_manifest_p = REPO_ROOT / "whitening-hadamard-lean" / "lean" / "lake-manifest.json"
+    if not wh_manifest_p.is_file():
+        failures.append("missing:whitening-hadamard-lean/lean/lake-manifest.json")
+    else:
+        wh_mf = json.loads(wh_manifest_p.read_text(encoding="utf-8"))
+        if wh_mf.get("packages") != []:
+            failures.append(f"whitening_hadamard_lean_nonempty_packages:{wh_mf.get('packages')}")
+
+    wh_verify_ax_p = REPO_ROOT / "whitening-hadamard-lean" / "lean" / "VerifyAxioms.lean"
+    if not wh_verify_ax_p.is_file():
+        failures.append("missing:whitening-hadamard-lean/lean/VerifyAxioms.lean")
+    else:
+        wh_ax_lines = [
+            ln for ln in wh_verify_ax_p.read_text(encoding="utf-8").splitlines()
+            if ln.strip().startswith("#print axioms ")
+        ]
+        if len(wh_ax_lines) != 272:
+            failures.append(f"whitening_hadamard_lean_verify_axioms_count:{len(wh_ax_lines)}!=272")
+
     # Verify all 9 sealed package directories & core files exist
     required_files = (
         "README.md",
@@ -210,6 +230,11 @@ def run_hygiene_check() -> dict[str, object]:
         "polymer-lean/verify_polymer_lean.py",
         "polymer-lean/STAGE1_VERDICT.json",
         "polymer-lean/STAGE1_REPORT.md",
+        "whitening-hadamard-lean/LICENSE",
+        "whitening-hadamard-lean/README.md",
+        "whitening-hadamard-lean/verify_whitening_hadamard.py",
+        "whitening-hadamard-lean/STAGE1_VERDICT.json",
+        "whitening-hadamard-lean/STAGE1_REPORT.md",
         "superposition-grokking/PROTOCOL.md",
         "superposition-grokking/verify_superposition_grokking.py",
         "superposition-grokking/verdict.json",
