@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+name = "PortalBraid"
+version = "0.1.0"
+license = "MIT"
+defaultTargets = ["PortalBraid", "VerifyAxioms"]
+
+[[lean_lib]]
+name = "PortalBraid"
+globs = ["PortalBraid", "PortalBraid.*"]
+
+[[lean_lib]]
+name = "VerifyAxioms"
+globs = ["VerifyAxioms"]
