@@ -1,0 +1,914 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\PAR}{PAR}
+
+\title{\textbf{Sleep-Derived Consolidation Operators for Neural Networks:}\\
+\large From Synaptic Homeostasis and REM Unlearning to Woodbury--Tikhonov Spectral Filtering}
+
+\author{Ahraz Arifuddin\\
+\small Foundation-0 \& Moissanite-Labs}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Biological sleep maintains memory by splitting offline upkeep across timescales and bases. Stripping biological labels leaves four matrix operators (nullspace contraction in $\ker H$, anti-Hebbian deflation, $1:r:r^2$ phase gating, and pulsatile clearance), seven non-mammalian operators, a three-way Woodbury--Tikhonov resolvent ($480$ core Lean~4.36.0 theorems; $664$ with companion silicon, transfer, and ablation proofs), and Wilkinson-tube geometry ($T_\varepsilon(\Sigma)$ inflated $15$ orders under quantisation). Across five architectures ($3\text{B}$--$35\text{B}$), smooth Woodbury--Tikhonov filtering cures hard-step Gibbs ringing ($2.2969\to\le 1.4219$) and exposes a token-local vs.\ token-mixing precision law: memoryless MLPs and attention values tolerate $4$-bit \texttt{Joint1b}$\times$\texttt{4/6} compression ($2.876\times$ on $35\text{B}$ MoE, $22.26\text{ dB}$ SQNR; full-MoE \texttt{USWS-MLP} falsified at $71.59\%$ $<512$-tok experts), whereas token-mixing GDN/attention layers, \texttt{INT8} softmax keys, and MoE routers sit on the quantised Wilkinson tube, restoring $27/80$ Lean~4 proofs ($93.1\%$ BF16 retention, $1.848\times$) and $23.58\times$ fewer flips via \texttt{sm\_120a} \texttt{K8V4-FWHT} (\texttt{INT8+FWHT} beating \texttt{FP8} $19.9\times$/$52.8\times$ while \texttt{FWHT} degrades \texttt{FP8}), batched \texttt{HMMA} + $24\text{ B}$ \texttt{Hone-X} ($0/503{,}808$ mismatches), and $2.04\times$--$2.84\times$ speedups. Controlled ablations further cut anisotropic continual-learning loss $26.73\times$--$2{,}584\times$ vs.\ \texttt{Muon-OGD}, cut \texttt{INT4} QRA rebound $46.33\times$, eliminate BF16 Polar Express runaways ($19/200\to 0/200$), lift post-RMSNorm editing $+87.26\text{ pp}$, and bound surface-rhythm confounders.
+\end{abstract}
+
+\section{Introduction}
+
+Biological brains face an awkward resource constraint: awake learning potentiates synapses indiscriminately, whereas sustained capacity demands bounded energy, bounded dynamic range, and protection against spurious interference \cite{tononi2003sleep,tononi2014sleep,frey1997synaptic,diering2017homer1a,crick1983function}. In neuroscience, those pressures are divided across separate offline mechanisms: slow-wave synaptic homeostasis (SHY), REM anti-Hebbian unlearning, nested cross-frequency oscillations, and pulsatile glymphatic clearance \cite{xie2013sleep,rasch2013about,buzsaki2015hippocampal,staresina2015hierarchical}. When those accounts enter machine learning, however, they usually arrive as loose metaphors rather than falsifiable matrix operators.
+
+Stripping the biological labels away leaves exact linear algebra, dynamical systems, and post-training compression operators that can be proved or broken directly:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Protected-subspace homeostatic scaling} contracts components in the low-curvature nullspace $\ker(H)$ of empirical activation covariance $H = X^\top X$ while leaving high-curvature $\im(H)$ directions undisturbed.
+  \item \textbf{Anti-Hebbian unlearning} subtracts rank-one outer products along off-manifold dream attractors, sharpening recall inside a narrow open therapeutic window before collapsing into memory erasure.
+  \item \textbf{Nested $1 : r : r^2$ phase-amplitude coupling (PAC) and pulsatile clearance} separate replay slots across coupled clocks so writes do not collide, while periodic downscaling holds accumulated residual drift below a geometric ceiling $L = pd/(q-p)$.
+  \item \textbf{Woodbury--Tikhonov resolvent filtering} puts discrete dreaming dynamics and soft curvature-protected shrinkage inside the same continuous rational transfer function.
+\end{enumerate}
+
+Pairing formal proofs with live GPU experiments exposed a structural failure that theorem proving alone would not have caught. Our companion Lean~4 certificates (\cite{bi0pr4,bi0pr5,continuumpr59}) establish $480$ axiom-free theorems ($106$ foundational, $140$ comparative and variational, and $234$ covering three-way resolvent, Faddeev--LeVerrier, Foster, and $SU(2)$ unification; $300/300$ mutation kills, alongside a companion $264$-theorem flat-rotation study \cite{math0pr102}) across these operator families, yet our first live GPU pilot on \texttt{Nanbeige4.3-3B} (\cite{siliquantpr164}) ran straight into a dual-basis conflict when we applied a hard spectral step for NREM-SHY to real transformer weights. The step projector $W P_T + \gamma W P_\perp$ cut $3$-bit round-to-nearest (RTN) quantisation KL divergence by more than half ($-53.23\%$), yet broke BF16 ($\text{KLD} = 1.8492$) and $4$-bit RTN ($\text{KLD} = 1.8204$). Inspecting the transformed weights explained why: each weight matrix inhabits the Hessian eigenbasis $U$ and the hardware quantisation coordinate basis $E$ at the same time. A sharp spectral cutoff in $U$ rings non-locally in $E$ (\texttt{global\_max\_abs} climbing from $1.4141$ to $2.2969$ even while total Frobenius norm drops by nearly half) and shears heavy calibration tails across $44$ recurrent depth passes.
+
+Because the hard step caused the ringing, replacing it with the smooth Woodbury--Tikhonov filter $W_{\mathrm{WT}}(a,\gamma) = W(I - (1-\gamma)a(H+aI)^{-1})$ resolves both failures together: it is the unique global minimiser of a quadratic synaptic-homeostasis objective, avoids $O(d^3)$ eigendecomposition, obeys a uniform arithmetic--geometric mean (AM--GM) distortion bound, and places sleep homeostasis, quantisation whitening, dreaming Hopfield networks, and Lande--Arnold selection on the same $2\times 2$ Schur-complement structure. In a second live GPU pilot on \texttt{Nanbeige4.3-3B} (\cite{siliquantpr165}), smooth \texttt{WT-NREM} removed the Gibbs spike ($10/10$ configurations $\le 1.4219$), kept $\text{BF16 KLD} = 0.04752 \le 0.05$, reversed the $4$-bit RTN regression ($-3.21\%$), cut $3$-bit RTN KLD by $-34.90\%$, and verified the $4^{-b}$ optimal-damping shift empirically ($5.0\times$).
+
+\paragraph{Scope and Evidentiary Boundaries.}
+The analogy between biology and neural-network compression works in both directions, and each direction carries its own standard of proof. Biological sleep supplies candidate mechanisms and structural constraints without calibrating machine-learning thresholds; conversely, a computational gain on live GPUs validates a mathematical operator for neural networks without establishing a claim about neurophysiology. Every preregistered live GPU failure, partial hold (including holding \texttt{ahrazzle/SiliGoedel-V3.2} as flagship over \texttt{V3.3} because zero-training \texttt{USWS-MLP} breadth and \texttt{K=2} greedy sharpness did not co-occur), deferred white-box gate, and measurement boundary appears alongside every rescue. Across the seven comparative non-mammalian mechanisms in Section~\ref{sec:comparative}, three have live GPU validation (\texttt{USWS}, \emph{Drosophila} hysteretic Schmitt control, and torpor active-replay controls), while the remaining four comparative operators, the deferred \texttt{Gemma-4} white-box PGD gates, and the budget-stopped \texttt{Goedel-Prover-V2-8B} arms are scoped as future empirical work in Section~\ref{sec:pending}.
+
+\section{Related Work and Prior-Art Gaps}
+
+Recent work approaches neural sleep from disjoint directions, leaving specific operator gaps that motivate this framework:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Dreaming Hopfield Resolvents.} Stojnic \cite{stojnic2026dreaming} analyses the continuous dreaming operator $G(t) = (1+t)\bar{G}^\top(I + \frac{t}{n}\bar{G}\bar{G}^\top)^{-1}\bar{G}$ via Random Duality Theory, proving smooth interpolation from classical Hebbian storage ($\alpha \approx 0.1382$) to the pseudoinverse capacity limit ($\alpha \to 1$, sharp boundary $\alpha \approx 1.06$) \cite{hopfield1983unlearning,kanter1987associative,amit1985spin}. That analysis targets binary associative memories and does not connect via Woodbury push-through to protected-subspace synaptic homeostasis or Tikhonov-whitened LLM quantisation.
+  \item \textbf{Conceptual SHY Proposals for Agents.} Haber and Tononi \cite{haber2026agents} outline an architectural manifesto applying selectionist SHY and Renormalisation/Reduction/Consolidation (RRR) to stateful language-model agents. Their treatment stays conceptual, with zero formal theorems, zero closed-form weight-space operators, and zero GPU ablations.
+  \item \textbf{Offline Recurrent Passes and Expert Resetting.} Lee et al.\ \cite{lee2026sleep} use $N$ offline recurrent passes to consolidate context into fast weights prior to key--value (KV) eviction, while Behrouz et al.\ \cite{behrouz2026lms} reset and expand Continuum Memory System MoE experts with self-knowledge seeding. Neither performs spectral $\ker(H)$ contraction, anti-Hebbian attractor deflation, or $1:r:r^2$ cross-frequency gating.
+  \item \textbf{Silent-Synapse Replay and Single-Clock Oscillators.} Zhang et al.\ \cite{zhang2026silent} protect active pathways during continual learning ($91.6\%$ split-MNIST) by masking online replay writes into top-$k$ winner-take-all ($k$-WTA) silent synapses rather than downscaling nullspace weights. Nunley \cite{nunley2026kuramoto} replaces standard dot-product attention with circular-mean Kuramoto phase synchronisation on $\mathbb{T}^k$, operating on a single timescale without hierarchical $1:r:r^2$ phase-amplitude coupling.
+  \item \textbf{Postsynaptic-Gated REM E/I Pruning.} Kubo, Delanois, and Bazhenov \cite{kubo2026firing} model REM-like unlabelled reactivation with postsynaptic-gated plasticity $\mathbb{E}[\Delta W] = p_B[p_{\mathrm{pre}}\,\mathrm{inc} - (1-p_{\mathrm{pre}})\,\mathrm{dec}]$, yielding net inhibition iff $p_{\mathrm{pre}} < \mathrm{dec}/(\mathrm{dec}+\mathrm{inc})$ with high target and source specificity (lifting split-MNIST old-task accuracy $15.5\% \to 74.2\%$) while uniform redistribution ($\mathrm{TS}=0$) abolishes recovery. Their local Hebbian E/I mechanism differs structurally from global spectral $\ker(H)$ contraction and the Woodbury dreaming resolvent $G(t)$, while independently corroborating why isotropic downscaling fails.
+  \item \textbf{Curvature-Aware Quantisation, Flat Rotations, and Looped-Model Theory.} Distributionally Robust Quantisation (DRQ) \cite{drq2026reconstruction} regularises post-training quantisation via a Tikhonov-whitened Rayleigh penalty over $C = (1-\beta)H + \beta I$, explaining why minimising raw calibration MSE hurts low-curvature OOD stability. Greedy Hadamard Alignment (GHA) \cite{ye2026gha} preconditions high-cosine activations via closed-form Hardy--Littlewood--P\'olya signed permutations before Walsh--Hadamard transforms ($\min_{P,D}\|HDPx\|_\infty$, raising $2$-bit KV RULER scores $83.29\% \to 92.54\%$, though degrading low-cosine ungrouped hidden states), complementing our Layer-3 flat-rotation braid. Direct Mixture Optimisation (DMO) \cite{dmo2026mixture} proves an exact Jensen-gap decomposition for weight-tied looped transformers, directly relevant to looped architectures such as \texttt{Nanbeige4.3-3B}, while \texttt{FERN} \cite{xu2026fern} stabilises long-horizon looping with a zero-homogeneous anchor and $-\ln 2$ dual-bank attention.
+  \item \textbf{Orthogonal Projection, Durable Unlearning, and Representation Alignment.} \texttt{Muon-OGD} \cite{lu2026muonogd} enforces spectral-norm orthogonal projection via unweighted Euclidean dual ascent ($\langle C_i, \Delta \rangle = 0$) rather than curvature-weighted $H$-orthogonality; \texttt{DurableUn} \cite{khan2026durableun} shows that threshold unlearning rebounds up to $18.9\times$ under \texttt{INT4} weight rounding ($\mathrm{FA}(\theta_q) \le \mathrm{FA}(\theta^*) + \kappa\delta$); \texttt{Pion} \cite{shi2026pion} preserves singular spectra via orthogonal equivalence updates while \cite{wang2026muonsilent} shows that $5$-step BF16 Newton--Schulz fails silently on small blocks; and subspace-transfer, checkpoint-arithmetic, and trajectory-curvature analyses \cite{balasubramanian2026masterkey,zheng2026ikey,zhou2026reasoningflow,zhou2026posttrain,zhou2026verifier} motivate our paired stability, RMSNorm tangent-preinversion, and deconfounded curvature checks in Section~\ref{sec:geometric_transfer}.
+\end{itemize}
+
+\section{Formal Operator Framework}
+\label{sec:formal}
+
+All proofs in this section are machine-checked in axiom-free Lean~4.36.0 (pure \texttt{Init} integer arithmetic, empty axiom list \texttt{[]}, replayed independently via \texttt{leanchecker --fresh}) and cross-checked against an isolated rational Python verifier ($0$ floating-point operations, $112/112$ single-site verification mutants killed) and strict ISO~C11 kernels \cite{bi0pr4}.
+
+\subsection{Family 1: Protected-Subspace Downscaling (NREM-SHY)}
+
+Let a weight vector (or row of $W$) decompose orthogonally as $w = t + u$ with $t \cdot u = 0$ and $H u = 0$, where $H \succeq 0$ denotes the task/calibration curvature operator. Given scaling factors $0 < a < b$, define the protected downscaling map $y = b t + a u$.
+
+\begin{theorem}[Protected-Subspace Contraction and Uniform-Shrinkage Obstruction {\cite{bi0pr4}}]
+\label{thm:shy}
+Under $w = t + u$ with $t \cdot u = 0$, $H u = 0$, and $0 < a < b$:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Zero calibration loss:} $(y - bw)^\top H (y - bw) = 0$ on a single application and after $k$ iterated cycles ($y^{(k)} = b^k t + a^k u$).
+  \item \textbf{Strict nullspace energy drop:} $b^2 \|w\|_2^2 - \|y\|_2^2 = (b^2 - a^2)\|u\|_2^2 > 0$ whenever $u \neq 0$, accompanied by strict peak contraction on untagged coordinates.
+  \item \textbf{Uniform shrinkage failure:} Isotropic downscaling $y_{\mathrm{unif}} = aw$ incurs exact calibration loss $(a - b)^2 t^\top H t > 0$ whenever $t^\top H t > 0$ (discrete witness losses: $0$ protected vs.\ $11$ uniform vs.\ $3$ missing tag).
+\end{enumerate}
+\end{theorem}
+
+\subsection{Family 2: REM Anti-Hebbian Unlearning and the Overdose Cliff}
+
+Consider the anti-Hebbian weight update $R(x) = q W(x) - p (u \cdot x) u$ acting via full outer products (including self-couplings) along an unlearning direction $u$ with integers $p, q > 0$.
+
+\begin{theorem}[Therapeutic Window and Overdose Collapse {\cite{bi0pr4}}]
+\label{thm:rem}
+If $u$ is orthogonal to a stored memory $v$, $R$ preserves both the local field and energy of $v$ while raising the energy of the spurious direction $u$ by $+p\|u\|_2^4 / (2q)$. Conversely, for three orthogonal bipolar memories $a, b, c \in \{\pm 1\}^n$ and the symmetric spurious mixture $s = \sgn(a+b+c)$:
+\begin{enumerate}[leftmargin=1.5em]
+  \item The exact worst-case local-field margins after unlearning along $s$ are $\frac{n}{2}(q - 2p)$ for the spurious mixture $s$ and $\frac{n}{2}(2q - p)$ for each stored memory.
+  \item Exact fixed-point stability of all stored memories together with destabilisation of $s$ occurs if and only if
+  \[
+    \frac{1}{2} < \frac{p}{q} < 2,
+  \]
+  generalising to the overlap critical boundary $p/q = n/c$ for overlap $c$.
+  \item At $p/q \ge 2$ (\textbf{overdose}), all three stored memories lose fixed-point stability even though the Hopfield energy gap $E(s) - E(v)$ continues to increase linearly by $+3pn^2/(8q)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}
+Theorem~\ref{thm:rem} certifies local-field fixed-point stability rather than global Monte Carlo basin volumes; its critical diagnostic lesson is that scalar energy-gap monotonicity masks catastrophic memory erasure past $p/q = 2$.
+\end{remark}
+
+\subsection{Family 3: Nested \texorpdfstring{$1 : r : r^2$}{1:r:r-squared} Phase Gating and Pulsatile Clearance}
+
+Let three discrete clocks tick in integer ratio $1 : r : r^2$ over $K \in \mathbb{Z}_{>0}$ complete $2r^2$-tick slow-oscillation cycles, where active replay windows align with slow-\texttt{UP} slots. For pulsatile clearance, let $x_k \ge 0$ track accumulated outlier or residual load under per-step awake drift $d > 0$ and integer clearance parameters $p, q \in \mathbb{Z}_{>0}$ with $0 < p < q$ ($x_{k+1} = \frac{p}{q}(x_k + d)$).
+
+\begin{theorem}[PAC Orthogonality and Pulsatile Ceiling {\cite{bi0pr4}}]
+\label{thm:pac_glymphatic}
+Across $K \in \mathbb{Z}_{>0}$ slow-oscillation cycles, disjoint slow-\texttt{UP} replay slots have identically zero pointwise crosstalk and diagonal Gram matrix $K r \cdot I_r$ (with even-$r$ zero-DC Walsh orthogonality), whereas same-slot collisions incur crosstalk $Kr$. Under pulsatile clearance $x_{k+1} = \frac{p}{q}(x_k + d)$ with integers $0 < p < q$ starting from $x_0 \in [0, L)$, where $L := \frac{pd}{q-p}$, the post-sleep load satisfies $x_k = L + (p/q)^k(x_0 - L) < L$ for all $k \ge 0$ (and pre-sleep peak $< \frac{qd}{q-p}$), whereas unbuffered awake drift $x_k^{\mathrm{awake}} = x_0 + kd$ satisfies $x_{p+1}^{\mathrm{awake}} \ge (p+1)d > L$ (since $(p+1)(q-p) \ge p+1 > p$), exceeding $L$ by step $p+1$.
+\end{theorem}
+
+\subsection{Family 4: Woodbury--Tikhonov Push-Through Unification}
+
+Let $\bar{G} \in \mathbb{R}^{p \times n}$ be a pattern matrix with feature Gramian $G = \bar{G}^\top \bar{G}$ and pattern Gramian $K = \bar{G}\bar{G}^\top$, and parameterise dreaming depth as $t = t_n / t_d > 0$ with $a = n/t$.
+
+\begin{theorem}[Dreaming--Tikhonov Equivalence and Spectral Compression {\cite{bi0pr4,stojnic2026dreaming}}]
+\label{thm:woodbury}
+The cleared-denominator push-through identity $\bar{G}(n t_d I_n + t_n G) = (n t_d I_p + t_n K)\bar{G}$ (and its $\bar{G}^\top$ dual) establishes the exact operator equivalence
+\begin{equation}
+  G(t) = (1+t)\bar{G}^\top\!\left(I_p + \frac{t}{n}K\right)^{-1}\!\bar{G}
+       = (1+t)\!\left(I_n + \frac{t}{n}G\right)^{-1}\!G
+       = \frac{n(1+t)}{t}\,(G + a I_n)^{-1} G, \qquad a = \frac{n}{t}.
+\end{equation}
+On any eigenmode $Gv = \lambda v$ ($\lambda \ge 0$), the spectral multiplier is
+\begin{equation}
+  \phi_{t,n}(\lambda) = \frac{(1+t)\lambda}{1 + (t/n)\lambda} = \frac{n(t_d + t_n)\lambda}{n t_d + t_n \lambda},
+\end{equation}
+which fixes $\phi_{t,n}(0) = 0$ and $\phi_{t,n}(n) = n$, obeys $\phi_{t,n}(\lambda) - n = \frac{n(\lambda - n)}{n + t\lambda}$ (contracting monotonically toward $n$ from both $\lambda > n$ and $0 < \lambda < n$ as $t$ grows), strictly compresses condition numbers for $0 < \lambda_1 < \lambda_2$ ($\kappa(t)$ drops $3 \to 15/7 \to 9/5 \to 3/2 \to 9/7$ on a $2\times 4$ correlated witness), and obeys the ridge crossover $R(\lambda, a) = \frac{\lambda}{\lambda + a}$ with $R \ge \frac{k}{k+1}$ for $\lambda \ge ka$, $R \le \frac{1}{k+1}$ for $k\lambda \le a$, and $R = \frac{1}{2}$ at $\lambda = a$.
+\end{theorem}
+
+\section{The Four-Layer Recursive Mechanism Derivation}
+\label{sec:fourlayer}
+
+The BF16 and $4$-bit regressions in the hard-cutoff pilot (Section~\ref{sec:pilot}) force a closer derivation connecting dual-basis weight geometry, Schur-complement optimality, quantisation bit-width transitions, and rate-distortion theory.
+
+\subsection{Layer 1: Dual-Basis Uncertainty and Coordinate-Space Gibbs Ringing}
+
+A linear layer matrix $W \in \mathbb{R}^{m \times d}$ inhabits two incompatible orthonormal bases simultaneously:
+\begin{itemize}[leftmargin=1.5em]
+  \item the \textbf{Hessian eigenbasis} $U$ diagonalising empirical curvature $H = X^\top X = U \Lambda U^\top$, in which Fisher information and calibration sensitivity decouple; and
+  \item the \textbf{canonical coordinate basis} $E = I_d$, in which groupwise hardware quantisation $Q_b$ acts entrywise over $g = 128$ contiguous weights and whose group maximum sets the uniform quantisation step size $\Delta_b$.
+\end{itemize}
+Suppose $W_{\mathrm{step}} = W P_T + \gamma W P_\perp$ projects sharply onto the retained spectral subspace $P_T$ ($\lambda_i \ge \tau$) while shrinking $P_\perp$ by $\gamma \in [0,1)$. In the eigenbasis $U$, the transfer function $F_{\mathrm{step}}(\lambda) = \gamma + (1-\gamma)\mathbf{1}_{\{\lambda \ge \tau\}}$ has a discontinuous step at $\tau$. Rotating back into the coordinate basis $E$ turns that jump into non-local oscillatory sidelobes (\emph{Gibbs ringing}). Even when total Frobenius norm $\|W_{\mathrm{step}}\|_F$ drops substantially, constructive interference across eigenvectors drives individual coordinate extrema upward, widening groupwise quantisation steps $\Delta_b$ and corrupting downstream layers.
+
+Replacing the step cutoff with the smooth Woodbury--Tikhonov filter removes the discontinuity:
+\begin{equation}
+  W_{\mathrm{WT}}(a, \gamma) = W\bigl(\gamma I_d + (1-\gamma)H(H + a I_d)^{-1}\bigr)
+  = W\bigl(I_d - (1-\gamma)a(H + a I_d)^{-1}\bigr),
+\end{equation}
+whose spectral transfer function is $F_{\mathrm{WT}}(\lambda; a, \gamma) = \gamma + (1-\gamma)\frac{\lambda}{\lambda + a} = 1 - (1-\gamma)\frac{a}{\lambda + a} \in [\gamma, 1)$ for all $\lambda \ge 0$. Operationally, $W_{\mathrm{WT}}$ avoids $O(d^3)$ symmetric eigendecomposition by reusing a single Cholesky factorisation of $H + aI_d$.
+
+\begin{proposition}[Universal AM--GM Mode Distortion Ceiling]
+\label{prop:amgm}
+For every Hessian eigenvalue $\lambda \ge 0$, Tikhonov damping $a > 0$, and floor $\gamma \in [0,1)$, the $H$-weighted spectral distortion of $W_{\mathrm{WT}}(a,\gamma)$ satisfies
+\begin{equation}
+  \lambda\bigl(1 - F_{\mathrm{WT}}(\lambda; a, \gamma)\bigr)^2
+  = (1-\gamma)^2 \frac{a^2 \lambda}{(\lambda + a)^2}
+  \le \frac{(1-\gamma)^2 a}{4},
+\end{equation}
+with exact equality if and only if $\lambda = a$, and smooth decay to $0$ at both spectral extremes ($\lambda \to 0$ and $\lambda \to \infty$).
+\end{proposition}
+
+\begin{proof}
+By AM--GM, $(\lambda + a)^2 - 4\lambda a = (\lambda - a)^2 \ge 0$, so $\frac{\lambda}{(\lambda+a)^2} \le \frac{1}{4a}$ with equality iff $\lambda = a$. Multiplying by $(1-\gamma)^2 a^2$ yields the bound (verified across $144$ exact rational test cases in \cite{siliquantpr164} and machine-checked in Lean~4 in \cite{bi0pr5}).
+\end{proof}
+
+\subsection{Layer 2: Exact Variational Optimality and Four-Domain Schur Unification}
+
+$W_{\mathrm{WT}}(a,\gamma) = W(H+\gamma aI_d)(H+aI_d)^{-1}$ solves a quadratic synaptic-homeostasis objective uniquely, rather than acting as an ad hoc smoother (machine-checked in axiom-free Lean~4 in \cite{bi0pr5}).
+
+\begin{theorem}[Exact Variational Optimality via Square Completion {\cite{bi0pr5}}]
+\label{thm:variational}
+For any $H \succeq 0$, $a > 0$, and $\gamma \in [0, 1]$, define the quadratic synaptic-homeostasis functional
+\begin{equation}
+  \mathcal{L}(W') = \tr\!\bigl((W' - W) H (W' - W)^\top\bigr) + a\,\|W' - \gamma W\|_F^2.
+\end{equation}
+Then $W_{\mathrm{WT}}(a,\gamma)$ is the unique global minimiser of $\mathcal{L}$, satisfying the exact square-completion excess identity for every $W' \in \mathbb{R}^{m \times d}$:
+\begin{equation}
+  \mathcal{L}(W') - \mathcal{L}\bigl(W_{\mathrm{WT}}(a,\gamma)\bigr)
+  = \tr\!\bigl((W' - W_{\mathrm{WT}})(H + a I_d)(W' - W_{\mathrm{WT}})^\top\bigr) \ge 0,
+\end{equation}
+with strict inequality whenever $W' \neq W_{\mathrm{WT}}$.
+\end{theorem}
+
+\begin{proof}
+Let $\Delta = W' - W_{\mathrm{WT}}$. Expanding $\mathcal{L}(W_{\mathrm{WT}} + \Delta)$ gives $\mathcal{L}(W_{\mathrm{WT}}) + 2\tr\!\bigl(\Delta\bigl[H(W_{\mathrm{WT}} - W)^\top + a(W_{\mathrm{WT}} - \gamma W)^\top\bigr]\bigr) + \tr\!\bigl(\Delta(H+aI_d)\Delta^\top\bigr)$. Because $W_{\mathrm{WT}} - W = -(1-\gamma)a W (H+aI_d)^{-1}$ and $W_{\mathrm{WT}} - \gamma W = (1-\gamma) W H (H+aI_d)^{-1}$, and since $H$ commutes with $(H+aI_d)^{-1}$, the first-order residual satisfies
+\[
+  (W_{\mathrm{WT}} - W)H + a(W_{\mathrm{WT}} - \gamma W)
+  = (1-\gamma)a W\bigl[- (H+aI_d)^{-1}H + H(H+aI_d)^{-1}\bigr] = 0.
+\]
+Hence the linear cross term vanishes identically. Because $H \succeq 0$ and $a > 0$, $H + aI_d \succeq aI_d \succ 0$, forcing $\tr(\Delta(H+aI_d)\Delta^\top) > 0$ for all $\Delta \neq 0$.
+\end{proof}
+
+The operator $H(H+aI)^{-1} = I - a(H+aI)^{-1}$ is also the normalised Schur complement of a $2\times 2$ positive-semidefinite block matrix:
+\[
+  \mathcal{M} = \begin{pmatrix} H + aI_d & H \\ H & H \end{pmatrix}
+  \implies \mathcal{M} / (H + aI_d) = H - H(H+aI_d)^{-1}H = a H(H+aI_d)^{-1}.
+\]
+Dually, $\bar{G}^\top(I_p + \frac{t}{n}\bar{G}\bar{G}^\top)^{-1}\bar{G}$ arises from $\begin{pmatrix} I_p + \frac{t}{n}\bar{G}\bar{G}^\top & \bar{G} \\ \bar{G}^\top & \frac{n}{t}I_n \end{pmatrix}$. That single $2\times 2$ Schur-complement structure places four distinct settings on the same algebraic footing:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Variational NREM-SHY + REM Sleep:} Soft curvature-protected shrinkage with damping $a = n/t$ (Theorem~\ref{thm:woodbury} and Theorem~\ref{thm:variational}).
+  \item \textbf{Tikhonov-Whitened Post-Training Quantisation:} Regularised inverse Hessian $H_a = H + aI$ with noise-to-signal ratio $a = \sigma_q^2 / \sigma_{\mathrm{sig}}^2$ (cf.\ DRQ \cite{drq2026reconstruction}).
+  \item \textbf{Dreaming Hopfield Dynamics:} Stojnic's resolvent $G(t)$ interpolating Hebbian storage ($t \to 0$) and pseudoinverse capacity ($t \to \infty$) \cite{stojnic2026dreaming}.
+  \item \textbf{Quantitative Genetics:} The Lande--Arnold omitted-trait Schur complement, $P_{22} - P_{21}P_{11}^{-1}P_{12}$, measuring indirect selection on correlated characters \cite{lande1983measurement}.
+\end{enumerate}
+
+\subsection{Layer 3: Bit-Width Noise-Floor Transition (\texorpdfstring{$a(b) \propto 4^{-b}$}{a(b) ~ 4(-b)}) and Flat-Rotation Braid}
+
+Under uniform $b$-bit quantisation with bin width $\Delta_b \propto 2^{-b}$, scalar rounding introduces approximately additive noise variance $\sigma_q^2 = \Delta_b^2 / 12 \propto 4^{-b}$. Matching Tikhonov regularisation to the quantisation noise-to-signal ratio therefore gives
+\begin{equation}
+  a(b) \propto \frac{\sigma_q^2}{\sigma_{\mathrm{sig}}^2} \propto 4^{-b}.
+\end{equation}
+Because $\sigma_q^2$ jumps by $4\times$ when dropping from $4$-bit to $3$-bit, this scaling explains why an aggressive nullspace attenuation can break BF16 ($b=16$, $\sigma_q^2 \approx 0$) and degrade $4$-bit RTN while rescuing $3$-bit RTN: attenuating low-curvature modes lowers output KL divergence only when quantisation rounding noise outweighs residual tail energy. Quantitatively, it predicts an upward shift of $\approx 4\times$ in the optimal relative damping $a_{\mathrm{rel}}$ between $4$-bit and $3$-bit quantisation.
+
+Because $W_{\mathrm{WT}}(a,\gamma)$ acts in $U$ while quantisation noise enters in $E$, residual coherence in $E$ can still concentrate peak amplitudes unless $W_{\mathrm{WT}}$ is braided with a flat incoherent orthogonal transform $Q$ (such as Hadamard transforms aligned by signed permutations \cite{ye2026gha} or prime-circulant Butson--Hadamard matrices $BH(p,p)$ whose entries have uniform magnitude, giving peak-to-average ratio $\PAR = 1$ and flat Fourier spectrum $|\hat{c}_k|^2 = p$, formally certified in pure-\texttt{Init} Lean~4 in \cite{math0pr102}). Since $W_{\mathrm{WT}} Q$ preserves the Hessian spectrum up to a basis change while spreading weight energy evenly across coordinates, flat orthogonal braiding turns $\ell_2$ Frobenius contraction into $\ell_\infty$ group-maximum contraction without reviving Gibbs ringing.
+
+\subsection{Layer 4: Information-Theoretic and Physical Bedrock}
+
+Under Gaussian rate-distortion theory, when each eigenmode $\lambda_i$ carries signal variance proportional to $\lambda_i$ against an effective measurement or quantisation noise floor $a$, Shannon water-filling allocates zero bits below the noise floor (exact NREM-SHY pruning of uninformative modes) and equalises active modes above it (REM spectral whitening). Because empirical covariance $H$ comes from finite calibration tokens, a hard water-filling cutoff overfits tail sampling noise; $\lambda/(\lambda + a)$ is the exact minimum mean-square error (MMSE) Wiener--Tikhonov relaxation under finite-sample covariance uncertainty. Physically, keeping large weight amplitudes along $\ker(H)$ spends bit-width precision and dynamic-range headroom without carrying task signal, so smooth curvature-weighted downscaling aligns rate-distortion optimality with energy economy.
+
+\subsection{Three-Way Resolvent Unification, Faddeev--LeVerrier Solvers, and \texorpdfstring{$SU(2)$}{SU(2)} Schmitt--Cayley Locking (\texttt{continuum\#59})}
+\label{sec:continuum}
+
+To connect neural consolidation to geometric state-space controllers and low-dimensional spherical quadrature, our third formal certificate (\cite{continuumpr59}: $234$ explicit public pure-\texttt{Init} Lean~4.36.0 theorems, $357/357$ elaborated non-private constants covered, $594/594$ axiom-free constants module-wide, \texttt{leanchecker --fresh RC=0}, $88/88$ single-site mutants killed, $31/31$ CI checks green) establishes the exact three-way bare-operator identity for $S = H = \sum_{i=1}^N w_i u_i u_i^\top \in \mathrm{Sym}_+(d)$ and $\lambda = 1/a > 0$:
+\begin{equation}
+  (H + a I_d)^{-1} \equiv \frac{1}{a}\left(I_d + \frac{1}{a}H\right)^{-1} = \lambda (I_d + \lambda S)^{-1}.
+\end{equation}
+This identity links \texttt{WT-NREM} directly to fixed-dimension adjugate solvers, ridge leverage sensitivity, and $SU(2)$ phase locking:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{\texttt{WT-NREM} = Thomson--Schur Equivalence:} Under the $a$-normalised objective $\mathcal{L}_\lambda(W') := \lambda\tr((W'-W)S(W'-W)^\top) + \|W'-\gamma W\|_F^2$ with $\Delta := W' - W_{\mathrm{WT}}$, cleared normal equations $W_{\mathrm{WT}}(I_d + \lambda S) = W(\gamma I_d + \lambda S)$ yield unique global optimality with excess $\mathcal{L}_\lambda(W') - \mathcal{L}_\lambda(W_{\mathrm{WT}}) = \tr(\Delta(I_d + \lambda S)\Delta^\top) \ge \|\Delta\|_F^2$, strict eigenmode filter monotonicity, exact AM--GM ceiling $\mu(1 - F_{\mathrm{WT}}(\mu))^2 \le (1-\gamma)^2 a/4$, and primal-dual push-through determinant witnesses.
+  \item \textbf{Zero-Cholesky \texttt{Caelis} $d\in\{3,4\}$ Faddeev--LeVerrier Solvers:} Polynomial adjugate identities $(I_d + \lambda S) R_d = R_d (I_d + \lambda S) = D_d I_d$ with $u^\top R_4 u = \sum_{m=0}^3 \lambda^m u^\top B_m(S) u$ and constructive denominator positivity $D_3, D_4 \ge 1$ yield exact $O((N+m)d^2)$ closed-form zero-Cholesky \texttt{WT-NREM} updates in fixed dimension $d \in \{3, 4\}$ ($16.69\text{ Mops/s}$ ISO~C11).
+  \item \textbf{Ridge Foster Leverage and $S^{d-1}$ Quadrature Optimality:} Define ridge leverage scores $\ell_i(\lambda) := \lambda w_i u_i^\top (I_d + \lambda S)^{-1} u_i \in [0, 1)$, squared cross-projection entries $P_{\lambda,ij}^2 := (\lambda w_i)(\lambda w_j)(u_i^\top (I_d + \lambda S)^{-1} u_j)^2$, and the grounded ridge sensitivity matrix $L^{(\lambda)}_{ij} := \delta_{ij}\ell_i(\lambda) - P_{\lambda,ij}^2$. These obey $\sum_i \ell_i(\lambda) = d_{\mathrm{eff}}(\lambda) < d$, strict $\lambda$-monotonicity, a constructive general-$d$ algebraic rank ceiling via fraction-free pivot Schur complements, and the positive-semidefinite decomposition
+  \begin{equation}
+    2x^\top L^{(\lambda)} x = \sum_{i,j} P_{\lambda,ij}^2 (x_i - x_j)^2 + 2\sum_i \lambda w_i \bigl\|(I_d + \lambda S)^{-1} u_i\bigr\|^2 x_i^2 \ge 0
+  \end{equation}
+  (crediting \cite{elmeligy2026bond} as prior art), alongside exact Cauchy--Schwarz Foster quadrature optimality minimising uniform variance $\sum_{i<j}(\ell_i - \ell_j)^2$.
+  \item \textbf{Companion $SU(2) \cong S^3$ Schmitt-Trigger and Rational Cayley Locking:} Euler four-square norm conservation and $4\times 4$ orthogonal Cayley matrix equivalence to right Hamilton multiplication certify locked clean-trajectory invariance and bidirectional bounded-slew dwell bounds ($16 \to 1$ flip on boundary chatter, $4.20\text{ Mtraj/s}$ ISO~C11).
+\end{enumerate}
+
+\subsection{Wilkinson Tubes and Spectral-Margin Geometry (\texttt{continuum\#61})}
+\label{sec:wilkinson_tube}
+
+A separate line of IEEE-754 binary64 sign-flip work \cite{continuumpr61,transversepr16} computes the same bare topological object as discrete neural switching: a piecewise-constant invariant (Sylvester inertia, Schur-complement sign, top-$k$ router selection, or output logit argmax) whose jump locus is a codimension-$1$ discriminant hypersurface $\Sigma = \{A : \Delta(A) = 0\}$. Backward-stable solvers guarantee only a perturbed input $A + E$ with $\|E\| \le c(n)\varepsilon\|A\|$, so inside the Wilkinson tubular neighbourhood
+\begin{equation}
+  T_\varepsilon(\Sigma) := \bigl\{x : \operatorname{dist}(x, \Sigma) < c\,\varepsilon\,\|x\|\bigr\}
+\end{equation}
+a small backward residual gives zero forward-sign guarantee. Low-bit quantisation inflates $\varepsilon$ by roughly $15$ orders of magnitude ($\varepsilon_{\mathrm{mach}} = 2^{-53} \approx 1.11 \times 10^{-16} \to \varepsilon_{\mathrm{quant}} \approx 0.125\text{--}0.5$), turning microscopic floating-point cliffs into macroscopic architectural boundaries across transformers (tested live in Section~\ref{sec:tubeguard}):
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Hessian Factorisation Cliff ($\det H = 0$):} Shifting calibration Hessians by \texttt{PC-WSC} damping $H_a = H + aI$ with $a > \max(0, \varepsilon_H \lambda_1 - \lambda_{\min}(H))$ ejects every singular direction out of $T_\varepsilon(\det H = 0)$, though globally isotropic over-damping must be guarded against on well-conditioned layers.
+  \item \textbf{MoE Router and Logit Argmax Cliffs ($\Delta_{\mathrm{router}} = g_{(k)} - g_{(k+1)} = 0$, $\Delta_{\mathrm{logit}} = z_{(1)} - z_{(2)} = 0$):} Perturbations exceeding the half-gap $\Delta/2$ switch discrete expert routing or flip autoregressive tokens on formal proofs, explaining why trajectory survival decays as $\prod_t (1 - p_{\mathrm{flip},t})$ and why keeping MoE routers pinned in BF16 eliminates fold-back shock.
+  \item \textbf{Four-Bit Microscaling Dead-Zone ($\Phi_{16}(x) = 4\|x\|_\infty/\|x\|_2 \in [1,4]$):} In $16$-element low-bit micro-blocks (such as Blackwell \texttt{NVFP4}), a single coordinate spike inflates local $\varepsilon_{\mathrm{eff}}$ up to $4\times$ linearly ($16\times$ quadratically); mean-centred \texttt{FWHT} contracts $\Phi_{16}(Hx)$ whenever $4|\bar{x}| > \|H_{16}x_c\|_\infty$.
+  \item \textbf{Sleep Consolidation as Margin Widening:} Suppressing uninformative singular spikes via \texttt{WT-NREM} and unihemispheric residual smoothing lowers perturbation sensitivity $\|\delta z\|$ for fixed task updates, widening $\operatorname{dist}(z_{\mathrm{old}}, \Sigma_{\mathrm{old}})/\|\delta z\|$ against catastrophic forgetting, whereas shallow threshold unlearning parks inside $T_\delta(\Sigma)$ where \texttt{INT4} rounding induces recovery \cite{khan2026durableun} and $5$-step BF16 Newton--Schulz cancellation drives small-block singular runaways \cite{wang2026muonsilent}.
+  \item \textbf{Token-Local vs.\ Token-Mixing Precision Law:} Token-local memoryless operators (dense MLP projections and attention value averages $V$, which are $1$-Lipschitz convex combinations) tolerate aggressive $4$-bit \texttt{Joint1b}$\times$\texttt{4/6} or \texttt{FP4} \texttt{E2M1} packing, whereas token-mixing and routing operators (recurrent GatedDeltaNet transitions, full-attention $Q/K/V/O$ projections, softmax keys $K$ entering $\exp(q^\top k / \sqrt{d_k})$, MoE routers, and output argmax margins) sit directly on $T_\varepsilon(\Sigma)$ where small step perturbations compound across autoregressive horizons.
+\end{enumerate}
+Two adversarial boundaries prevent naive analogy smuggling: first, unbiased rounding across $d$ incoherent coordinates cancels by Johnson--Lindenstrauss down to $O(\sqrt{d}\,\varepsilon)$ rather than hitting worst-case $O(d\,\varepsilon)$ alignment unless coherent outliers break concentration (which is why mean-centred \texttt{FWHT} is needed); second, an output-head logit margin guard cannot detect an early-layer router or attention flip that pushes hidden states across $\Sigma$ into an apparently high-margin wrong chamber, making upstream representation stabilisation and router pinning necessary.
+
+\section{Comparative Sleep Operators Across Non-Mammalian Systems}
+\label{sec:comparative}
+
+Mammalian slow-wave and REM sleep represent only one evolutionary schedule; surveying non-mammalian sleep exposes seven orthogonal mechanisms whose mathematical cores address distinct systems bottlenecks (Table~\ref{tab:comparative}). All seven operator families, together with Layer~2 variational optimality, are machine-checked in our companion axiom-free Lean~4.36.0 extension (\cite{bi0pr5}: $140/140$ public pure-\texttt{Init} theorems, \texttt{AXIOMS=[]}, $66{,}557$ constants replayed via \texttt{leanchecker --fresh}, byte-identical Python/ISO~C11 \texttt{certificate.json}, $100/100$ single-site mutants killed, and C11 throughput up to $204.37\text{ Mops/s}$). Combined with \cite{bi0pr4} ($106$ theorems, $112/112$ mutants) and \cite{continuumpr59} ($234$ explicit theorems, $88/88$ mutants), the core sleep-consolidation formal corpus totals $480$ zero-axiom theorems and $300/300$ mutation kills. Biological observations suggest candidate operators and constraints without calibrating machine-learning thresholds, and GPU validation tests those operators computationally without making a biological claim. Three of the seven comparative operators (USWS block-Schur partitioning, \emph{Drosophila} hysteretic Schmitt control, and torpor active-replay controls) are tested on live GPUs in Section~\ref{sec:pilot}, whereas the remaining four (microsleep cadence, cephalopod layerwise versus coupled gap, cnidarian MoE bond-Laplacian updates, and closed-loop compute duty cycles) remain open for future empirical GPU study (Section~\ref{sec:pending}).
+
+\begin{table}[t]
+\centering
+\caption{Seven comparative sleep mechanisms translated into bare consolidation operators, formal Lean~4 certification status, and live-GPU validation status ($3$ live-GPU validated, $4$ deferred to future GPU work).}
+\label{tab:comparative}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}P{2.55cm}P{2.65cm}LL@{}}
+\toprule
+Biological System & Bare Operator & Key Structural Law & Formal / Live GPU Status \\
+\midrule
+Unihemispheric (USWS) & Block-alternating Schur & $\rho(H_{AA}^{-1}H_{AB}H_{BB}^{-1}H_{BA}) < 1$ & \textsc{Proved} \cite{bi0pr5}; GPU $48/48$, $40/40$, $30/30$, $8\text{B}$ MLP \cite{siliquantpr169,siliquantpr170,siliquantpr172,siliquantpr181} \\
+Chinstrap microsleeps & Micro-step splitting & $T_* = \sqrt{\beta/\alpha}$ (AM--GM) & \textsc{Proved} \cite{bi0pr5}; deferred (future GPU work) \\
+Cephalopod AS/QS & Local-layer consolidation & $R - S = R H_{\mathrm{off}} S$ & \textsc{Proved} \cite{bi0pr5}; deferred (future GPU work) \\
+Cnidarian nerve net & Bond-Laplacian leverage & $\delta\mathbf{f} = \mathbf{L}\,\delta\ln\mathbf{k}$, $\sum f_b = \operatorname{rank}(H)$ & Prior art \cite{elmeligy2026bond}; \textsc{Proved} \cite{bi0pr5,continuumpr59}; deferred \\
+\emph{Drosophila} dFB / R5 & Schmitt trigger + $S^1$/$S^3$ phase & Dwell $\ge \lceil(\theta_{\mathrm{high}}-\theta_{\mathrm{low}})/\Delta_{\max}\rceil$ & \textsc{Proved} \cite{bi0pr5,continuumpr59}; live GPU $20/20$ \& $12/12$ \cite{siliquantpr169,siliquantpr170} \\
+Sleep-budget extremes & Optimal duty cycle & $\eta_* = \min(1, \sqrt{wd/(c\kappa)})$ & \textsc{Proved} \cite{bi0pr5}; deferred (future GPU work) \\
+Torpor / hibernation & Active-replay necessity & $\gamma=1$ clears $0$; $H=0$ harms $\im(H_{\mathrm{true}})$ & \textsc{Proved} \cite{bi0pr5}; live 3-bit \textsc{Verified} \cite{siliquantpr168} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Unihemispheric Slow-Wave Sleep: Zero-Downtime Block-Alternating Consolidation}
+Cetaceans, pinnipeds, and flying or edge-resting birds consolidate one hemisphere while keeping the other awake \cite{mukhametov1977usws,lyamin2008cetacean,lapierre2007furseal,lyamin2008furseal,rattenborg1999edge,rattenborg2016frigatebird} (for example, frigatebirds sleeping only $0.69\text{ h/d}$ in flight versus $12.7\text{ h/d}$ on land with $\approx 72.7\%$ asymmetry \cite{rattenborg2016frigatebird}). Stripped to matrix algebra, partitioning parameters into $A \sqcup B$ with positive-definite block Hessian $H = \bigl(\begin{smallmatrix} H_{AA} & H_{AB} \\ H_{BA} & H_{BB} \end{smallmatrix}\bigr) \succ 0$ guarantees a positive-definite Schur complement $S = H_{BB} - H_{BA} H_{AA}^{-1} H_{AB} \succ 0$ for arbitrary dimensions $(n_A, n_B)$. In the $2\times 2$ scalar-block case with diagonal curvature entries $h_{11}, h_{22} > 0$ and off-diagonal coupling $h_{12}$ ($h_{11} h_{22} > h_{12}^2$), alternating Gauss--Seidel updates $h_{11} x_{j+1} = -h_{12} y_j$ and $h_{22} y_{j+1} = -h_{12} x_{j+1}$ obey the exact trajectory closure $(h_{11} h_{22})^m y_m = (h_{12}^2)^m y_0$, generalising to the block contraction spectral radius
+\begin{equation}
+  \rho_{\mathrm{USWS}} := \rho\!\bigl(H_{AA}^{-1} H_{AB} H_{BB}^{-1} H_{BA}\bigr) < 1
+\end{equation}
+(certified in \cite{bi0pr5}, including a $4\times 4$ block witness with $\rho(J) = 1/3$ and constructive decay bounds). In sparse top-$k$ Mixture-of-Experts models with $E$ experts per layer, pairwise expert co-activation frequency obeys $P(k, E) = \frac{k(k-1)}{E(E-1)}$ ($7/8160 < 0.00086$ for $8/256$ routing and $7/2032 < 0.00345$ for $8/128$ routing, distinguishing pairwise co-activation frequency from macro-half activation probabilities $\approx 99.30\%$). Prior ML systems either invert the asymmetry (unihemispheric awake, bilateral offline sleep \cite{smith2026fourmas}), merge experts offline \cite{hu2026copremoe}, or mask silent synapses online \cite{zhang2026silent} without bounding $\rho_{\mathrm{USWS}}$.
+
+\subsection{Microsleeps and Optimal Resolvent Splitting}
+Antarctic chinstrap penguins accumulate $>10{,}000$ bilateral or unihemispheric microsleeps of $\sim 4\text{ s}$ daily ($\sim 11\text{ h/d}$ per hemisphere) \cite{libourel2023penguin}. Parameterising $K$ micro-consolidation cycles of length $T_{\mathrm{micro}}$ trades linear peak drift ($\alpha T_{\mathrm{micro}}$) against inverse-window curvature estimation variance ($\beta / T_{\mathrm{micro}}$). Minimising total overhead $J(T) = \alpha T + \beta / T$ yields the closed-form AM--GM cadence
+\begin{equation}
+  T_* = \sqrt{\frac{\beta}{\alpha}}, \qquad J(T) - J(T_*) = \frac{\alpha}{T}(T - T_*)^2 \ge 0
+\end{equation}
+(certified via square-free rational bounds in \cite{bi0pr5}). Whereas recent spiking-network napping schedules explore empirical sweeps \cite{massey2026rsnn}, $T_*$ fixes the exact analytical optimum separating micro-step drift from Hessian variance.
+
+\subsection{Cephalopod Active/Quiet Sleep and Decentralised Local-Layer Replay}
+Octopuses and cuttlefish alternate extended quiet sleep with brief active wake-like bursts ($60\text{ min}$ / $1\text{ min}$ in \emph{O.\ laqueus}, $415\text{ s}$ / $40.8\text{ s}$ in \emph{O.\ insularis}) in decentralised ganglia \cite{pophale2023octopus,medeiros2021octopus,frank2012cuttlefish,iglesias2019cuttlefish}. Modelling decentralised consolidation as layerwise block-diagonal filtering $H_{\mathrm{blk}}$ (zero cross-layer global replay) versus coupled full-network curvature $H = H_{\mathrm{blk}} + H_{\mathrm{off}}$ yields the exact operator resolvent identity for $R := (H_{\mathrm{blk}}+aI)^{-1}$ and $S := (H+aI)^{-1}$:
+\begin{equation}
+  R - S = R H_{\mathrm{off}} S, \qquad [R, S] = 0 \iff [H_{\mathrm{blk}}, H_{\mathrm{off}}] = 0.
+\end{equation}
+In exact integer arithmetic without division, our Lean~4 certificate \cite{bi0pr5} proves the cleared-denominator form $d_2 \widetilde{R} - d_1 \widetilde{S} = \widetilde{R} H_{\mathrm{off}} \widetilde{S}$ (together with $[H_{\mathrm{blk}}, H_{\mathrm{off}}] \widetilde{R}\widetilde{S} = (H_{\mathrm{blk}}+aI)(H+aI)[\widetilde{R}, \widetilde{S}]$) for any cleared adjugates satisfying $\widetilde{R}(H_{\mathrm{blk}}+aI) = d_1 I$ and $(H+aI)\widetilde{S} = d_2 I$ with $d_1, d_2 \in \mathbb{Z} \setminus \{0\}$ (reducing to $R - S = R H_{\mathrm{off}} S$ at $d_1 = d_2 = 1$), alongside commuting $2\times 2$ and noncommuting $2\times 2$ / $4\times 4$ witnesses. Local-only neural sleep proposals \cite{tonielli2026multilayer,fu2026pheromone} lack this exact resolvent-commutation error bound, which directly quantifies cross-loop curvature drift in looped transformers.
+
+\subsection{Cnidarian Brainless Sleep and Bond-Laplacian Homeostasis}
+Jellyfish (\emph{Cassiopea}, $-32\%$ pulse rate) and \emph{Hydra} ($4\text{ h}$ ultradian cycles) exhibit restorative sleep-like quiescence and DNA-damage repair without centralised brains \cite{nath2017cassiopea,kanaya2020hydra,aguillon2026cnidarian}. Elmeligy, Pashine, and Schwarz \cite{elmeligy2026bond} have already proved the physical bond-Laplacian homeostasis mechanism citing \emph{Cassiopea} and \emph{Hydra}: defining each bond's local leverage (dominance) $f_b = k_b / (k_b + k_{\mathrm{env},b})$, log-stiffness updates obey $\delta\mathbf{f} = \mathbf{L}\,\delta\ln\mathbf{k}$ with $L_{bb} = f_b(1 - f_b)$ and Foster's sum rule $\sum_b f_b = \operatorname{rank}(H)$. Crediting \cite{elmeligy2026bond} as prior art for the physical spring and resistor equations, \cite{bi0pr5} formalises the exact finite-dimensional integer version in axiom-free Lean~4 across diamond and bridge controls: given an $m\times r$ full-column-rank incidence matrix $B$ ($r = \operatorname{rank}(B)$), conductance vector $k$, cleared inverse $(B^\top \operatorname{diag}(k) B) R = d I_r$ with non-zero scalar denominator $d \in \mathbb{Z}\setminus\{0\}$, cleared leverage projector $P := \operatorname{diag}(k) B R B^\top$, and cleared sensitivity matrix $L^c_{ij} := d\delta_{ij} P_{ii} - P_{ij} P_{ji}$, we certify Foster's cleared trace $\operatorname{tr}(P) = d r$ (equivalently $\sum_b f_b = \operatorname{rank}(B)$ after dividing by $d$) and symmetric positive-semidefinite sensitivity $2x^\top L^c x = \sum_{i,j} P_{ij} P_{ji}(x_i - x_j)^2 \ge 0$, leaving neural and MoE empirical evaluation to future GPU work.
+
+\subsection{\emph{Drosophila} Redox Hysteresis and Ring-Attractor Phase}
+In \emph{Drosophila}, dorsal fan-shaped body (\texttt{dFB}) neurons integrate mitochondrial redox pressure via \texttt{Shaker}/\texttt{Hyperkinetic} channels \cite{kempf2019redox,donlea2014dfb,pimentel2016dfb}, while \texttt{R5} ring neurons synchronise slow-wave oscillatory power during sleep need (Raccuglia et al., \emph{Current Biology} 29(21):3611--3621.e3, 2019 \cite{raccuglia2019r5}). Abstracting the \texttt{dFB} switch as a Schmitt trigger (a dual-threshold hysteresis controller $0 < \theta_{\mathrm{low}} < \theta_{\mathrm{high}}$ that latches on above $\theta_{\mathrm{high}}$ and holds until the drift metric $s_t$ drops below $\theta_{\mathrm{low}}$) with bounded step $|\Delta s_t| \le \Delta_{\max}$ guarantees zero wasted sleep cycles below $\theta_{\mathrm{high}}$, single-flip latching versus $N$-flip chattering, and sharp dwell bounds
+\begin{equation}
+  \text{minimum dwell} \ge \left\lceil \frac{\theta_{\mathrm{high}} - \theta_{\mathrm{low}}}{\Delta_{\max}} \right\rceil
+\end{equation}
+(proved in \cite{bi0pr5}), pairing naturally with $S^1$ circular-mean phase contraction to extend single-threshold Kuramoto attention \cite{nunley2026kuramoto}.
+
+\subsection{Compute-Constrained Duty Cycles}
+Wild elephants sleep $\sim 2\text{ h/d}$ (tolerating $46\text{ h}$ wakefulness with REM every $3$--$4$ days) \cite{gravett2017elephant}, giraffes $\sim 4.6\text{ h/d}$ \cite{tobler1996giraffe}, and migratory white-crowned sparrows cut sleep by $-63\%$ \cite{rattenborg2004sparrow}. Trading awake drift cost $w\frac{d(1-\eta)}{c\eta}$ against sleep compute/energy cost $\kappa\eta$ over duty fraction $\eta \in (0, 1]$ yields the clamped optimal duty cycle
+\begin{equation}
+  \eta_* = \min\!\left(1, \sqrt{\frac{wd}{c\kappa}}\right) \propto \kappa^{-1/2},
+  \quad C(\eta) - C(\eta_*) =
+  \begin{cases}
+    \dfrac{\kappa}{\eta}(\eta - \eta_*)^2 \ge 0, & wd \le c\kappa,\\[8pt]
+    \dfrac{1-\eta}{c\eta}(wd - c\kappa\eta) > 0, & wd > c\kappa,\ \eta \in (0,1),
+  \end{cases}
+\end{equation}
+(both interior optimality for $wd \le c\kappa$ and saturated boundary monotonicity at $\eta_* = 1$ for $wd > c\kappa$ are certified in \cite{bi0pr5}), providing an analytical counterpart to fixed-schedule sleep replay \cite{harun2023siesta,guedes2026hypnos} grounded in measured $\text{J/tok}$ telemetry.
+
+\subsection{Torpor Anti-Example: Active-Replay Necessity}
+Mammalian hibernation and daily torpor depress metabolic rate and slow-wave activity, yet ground squirrels and Djungarian hamsters still require warm euthermic sleep after arousal \cite{daan1991torpor,trachsel1991torpor,larkin1996torpor,larkin1999torpor,deboer2003djungarian}. Larkin and Heller \cite{larkin1999torpor} demonstrated that post-hibernation slow-wave activity does not respond homeostatically to post-arousal sleep deprivation, indicating cold-induced synaptic remodelling rather than classical Borb\'ely sleep debt; even so, passive cold quiescence never clears sleep need. Defining the curvature quadratic form $Q_H(v) := v^\top H v$ and decomposing a weight row $w = w_{\parallel} + u$ with $w_{\parallel} \in \im(H_{\mathrm{true}})$, $u \in \ker(H_{\mathrm{true}})$, the normal equations of Theorem~\ref{thm:variational} in \cite{bi0pr5} yield a sharp necessity barrier for $W_{\mathrm{WT}}(a,\gamma) = W(I - (1-\gamma)a(H+aI)^{-1})$:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Passive freeze ($\gamma = 1$):} $W_{\mathrm{WT}}(a,1) = W$ leaves orthogonal drift $\|u\|_2^2$ strictly invariant ($0$ clearance).
+  \item \textbf{Unprobed decay ($H = 0, 0 \le \gamma < 1$):} $W_{\mathrm{WT}}(a,\gamma)\big|_{H=0} = \gamma W$ collapses to blind uniform shrinkage, damaging true curvature directions $\im(H_{\mathrm{true}})$ by $(1-\gamma)^2 Q_{H_{\mathrm{true}}}(w_{\parallel}) > 0$.
+  \item \textbf{Active curvature dominance ($H = H_{\mathrm{true}}$):} Active projection strictly contracts nullspace energy by $(1-\gamma^2)\|u\|_2^2 > 0$ and strictly beats blind shrinkage by $\|w_{\parallel}\|_2^2 (1-\gamma)^2 \lambda^2 (\lambda + 2a)/(\lambda + a)^2 > 0$ (rational witness $640/441$).
+\end{enumerate}
+Active curvature probing ($H \succ 0$) during offline consolidation is therefore strictly necessary (formalising what dissipative-calibration arguments \cite{diaz2026dissipative} leave qualitative).
+
+\section{Empirical Validation Across Five Transformer Architectures}
+\label{sec:pilot}
+
+We evaluate the formal operators across five distinct transformer families spanning $3\text{B}$ to $35\text{B}$ parameters: a $4.17\text{B}$ looped dense transformer (\texttt{Nanbeige4.3-3B}), a $26.4\text{B}$ looped MoE (\texttt{Inkling-2-Mini}), two sparse MoE architectures (\texttt{Qwen4-35B-A3B} and \texttt{Gemma-4-26B-A4B-it}), and an $8\text{B}$ formal theorem prover (\texttt{Goedel-Prover-V2-8B}) graded by \texttt{leanchecker --fresh}.
+
+To test hard-cutoff NREM-SHY against real transformer weights before building larger pipelines, we first ran a preregistered live GPU pilot on \texttt{Nanbeige/\allowbreak Nanbeige4.3-3B} ($4.17\text{B}$ parameters, Apache-2.0, $22$ physical layers executed in $2$ weight-tied recurrent loops $= 44$ effective layers, group size $g=128$) on a single NVIDIA~L4 ($24\text{ GiB}$) \cite{siliquantpr164}.
+
+\paragraph{Telemetry and Reproducibility Discipline.}
+Pre-execution thresholds and runner hashes were SHA-256 locked before running. The job consumed $2{,}276\text{ s}$ GPU wall time ($\$0.5058$ compute spend), atomically sealing Stage~\texttt{S0} and Stages~\texttt{S1a}/\texttt{S1b} before hitting a $38$-minute wall-time limit prior to sealing \texttt{S1c}, \texttt{S2}, and \texttt{S3}. Sealed NVML telemetry through \texttt{S1b} ($1{,}254.25\text{ s}$, $12{,}437$ samples at $10\text{ Hz}$) measured $63.040\text{ W}$ average power ($90.880\text{ W}$ peak), $21.96337\text{ Wh}$ ($79{,}068.1\text{ J}$) over $768{,}085$ tokens ($0.102942\text{ J/tok}$, $9.714\text{ tok/J}$), and $14.103\text{ GiB}$ peak NVML VRAM. Offline verification passes $3$-mode isolated Python parity (\texttt{-I -B}, \texttt{-I -O -B}, \texttt{-I -B -W error}), zero bare \texttt{assert}s, and $54/54$ distinct single-site mutant kills.
+
+\subsection{Baseline Parity and Orthogonal REM Subspace (\texttt{S0} / \texttt{S0c})}
+
+Stage~\texttt{S0} passed $8/8$ parity gates: BF16 WikiText-2 validation perplexity $31.7334$ ($\text{NLL} = 3.45737$, $32$ chunks $\times 512$ tokens $= 16{,}352$ predicted tokens), $9/16$ reasoning prompts correct (arithmetic $3/4$, logic $2/4$, factual $3/4$, code $1/4$), and loop holonomy delta ratio $5.341537$. Hessian eigendecomposition over calibration tokens revealed heavy tails across all linear sites (\texttt{overall\_\allowbreak mean\_\allowbreak r90\_\allowbreak frac} $= 0.25512$, \texttt{r95} $= 0.42170$, \texttt{r98} $= 0.62547$).
+
+Stage~\texttt{S0c} extracted an orthogonal dream subspace $V_{\mathrm{REM}}$ across $88$ linear sites ($\min k_{\mathrm{eff}} = 64$, $\max |U_T^\top V_{\mathrm{REM}}| = 4.936 \times 10^{-8} < 10^{-4}$, Gram error $5.961 \times 10^{-7}$). Loop-2 dream activation variance spilled $16.77\%$ ($0.167726$) into $P_\perp$ (a $3.35\times$ enrichment over the $\le 5\%$ calibration energy tail), with $55.45\%$ captured in top-$16$ and $65.31\%$ in top-$64$ directions, confirming geometrically that off-manifold dream variance concentrates in low-dimensional nullspace directions.
+
+\subsection{Split Verdict: BF16 and 4-Bit Falsified, 3-Bit RTN Rescued (\texttt{S1a} / \texttt{S1b})}
+
+Table~\ref{tab:pilot} summarises the sealed Stage~\texttt{S1a} and Stage~\texttt{S1b} results, where hard spectral projection splits sharply by precision.
+
+\begin{table}[t]
+\centering
+\caption{Sealed \texttt{Nanbeige4.3-3B} hard-cutoff NREM-SHY pilot results across BF16 (\texttt{S1a}) and $4$-bit/$3$-bit RTN (\texttt{S1b}); Max $|w|$ denotes \texttt{global\_max\_abs}. Under the preregistered rule, \texttt{S1a} is \textsc{Falsified} ($\text{KLD} > 0.05$) and \texttt{S1b} passes strictly via $3$-bit RTN while $4$-bit RTN fails. All matched random and uniform nulls collapse.}
+\label{tab:pilot}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}P{2.35cm}Lrrrrr@{}}
+\toprule
+Precision & Configuration & KLD $\downarrow$ & PPL $\downarrow$ & Top-1 $\uparrow$ & Prompts & Max $|w|$ \\
+\midrule
+BF16 ($16$ bpw) & Baseline & $0.0000$ & $31.73$ & $1.0000$ & $9/16$ & $1.4141$ \\
+BF16 & \texttt{t95/g0.75} & $0.7312$ & $51.00$ & $0.6847$ & --- & $1.4141$ \\
+BF16 & \texttt{t98/g0.50} & $0.8863$ & $59.84$ & $0.6506$ & --- & $1.4219$ \\
+BF16 & \texttt{t95/g0.50} (primary) & $1.8492$ & $109.78$ & $0.4895$ & $0/16$ & $1.6016$ \\
+BF16 & \texttt{t95/g0.25} & $3.0693$ & $252.91$ & $0.3422$ & --- & $1.8125$ \\
+BF16 & \texttt{t95/g0.00} & $4.3040$ & $731.09$ & $0.2250$ & $0/16$ & $2.0312$ \\
+BF16 & \texttt{t90/g0.00} & $8.6059$ & $43007.41$ & $0.0680$ & --- & $2.2969$ \\
+BF16 & Nulls (\texttt{rand}/\texttt{unif}) & $10.41 / 10.71$ & $>3.7\times 10^5$ & $0.069 / 0.027$ & $0/16$ & $0.734 / 0.707$ \\
+\midrule
+4b RTN ($4.125$ bpw) & Baseline & $0.4745$ & $35.24$ & $0.7054$ & $5/16$ & --- \\
+4b RTN & \texttt{t95/g0.75} & $0.8960$ & $56.30$ & $0.6467$ & $4/16$ & --- \\
+4b RTN & \texttt{t95/g0.50} & $1.8204$ & $102.99$ & $0.4842$ & $0/16$ & --- \\
+\midrule
+3b RTN ($3.125$ bpw) & Baseline & $3.5907$ & $467.26$ & $0.2981$ & $0/16$ & --- \\
+3b RTN & \texttt{t95/g0.00} & $5.0277$ & $1297.16$ & $0.1936$ & --- & --- \\
+3b RTN & \texttt{t95/g0.25} & $3.6606$ & $405.28$ & $0.3096$ & --- & --- \\
+3b RTN & \texttt{t95/g0.50} & $2.0852$ & $103.80$ & $0.4445$ & $0/16$ & --- \\
+3b RTN & \texttt{t95/g0.75} & $1.9956$ & $95.24$ & $0.4817$ & $3/16$ & --- \\
+3b RTN & \texttt{t98/g0.50} & $\mathbf{1.6794}$ & $\mathbf{76.45}$ & $\mathbf{0.5030}$ & --- & --- \\
+3b RTN & Nulls (\texttt{rand}/\texttt{unif}) & $13.17 / 11.32$ & $>7.7\times 10^5$ & $0.011 / 0.0005$ & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Substantial 3-bit RTN rescue with U-shaped dynamics:} At $3$-bit RTN ($3.125$ decoder bpw), \texttt{t98/g0.50} cuts KLD by $-53.23\%$ ($3.5907 \to 1.6794$) and perplexity by $6.11\times$ ($467.26 \to 76.45$), while \texttt{t95/g0.75} restores $3/16$ reasoning prompts from $0/16$, lowers mean loop-2/loop-1 amplification from $1.295\times$ to $1.080\times$ (final layer $3.600\times \to 1.936\times$), and lifts post-norm Loop-2 cosine similarity from $0.7640$ to $0.9361$. Random and uniform subspace nulls explode to KLD $13.17$ and $11.32$, showing that spectral alignment with $\ker(H)$ is necessary for the gain.
+  \item \textbf{Falsification of BF16 and 4-bit RTN through Gibbs ringing:} On BF16, primary \texttt{t95/g0.50} produces $\text{KLD} = 1.8492$ ($37.0\times$ over our $\le 0.05$ cap) and $0/16$ prompts; on $4$-bit RTN, baseline KLD $0.4745$ worsens to $1.8204$. Weight inspection explains the failure: as $\gamma$ decreases across $\{0.75, 0.50, 0.25, 0.00\}$ and $\tau$ lowers to $90\%$, \texttt{mean\_\allowbreak group128\_\allowbreak max\_\allowbreak abs} contracts steadily ($0.879\times \to 0.785\times \to 0.723\times \to 0.702\times \to 0.576\times$) and Frobenius norm shrinks ($0.880\times \to 0.784\times \to 0.720\times \to 0.697\times \to 0.557\times$), yet \texttt{global\_max\_abs} climbs monotonically ($1.4141 \to 1.6016 \to 1.8125 \to 2.0312 \to 2.2969$). Simultaneous Frobenius contraction and $\ell_\infty$ overshoot is the direct signature of coordinate-space Gibbs ringing interacting with $42.17\%$ uncaptured tail energy across $44$ recurrent passes.
+\end{enumerate}
+
+\subsection{Quarantined Timeout Boundary (\texttt{S1c}, \texttt{S2}, \texttt{S3})}
+
+Because the $38$-minute timeout terminated the Part-1 job prior to sealing Stage~\texttt{S1c}, Stage~\texttt{S2}, and Stage~\texttt{S3}, all three remain strictly graded \texttt{UNRUN} in the Part-1 receipt verifier. Unsealed pre-termination stdout lines (explicitly excluded from formal gate grading) indicated that our curvature-compensated post-training quantiser (\texttt{PC-WSC+DRQ}) reached $\text{KLD} = 0.1925$ ($9/16$ prompts) at $4$-bit and $3$-bit \texttt{PC-WSC} reached $\text{KLD} = 1.1828$, reinforcing that standalone hard-cutoff NREM-SHY does not replace Hessian-compensated quantisation.
+
+\subsection{Live Smooth Woodbury--Tikhonov Validation (\texttt{siliquant\#165})}
+\label{sec:part2}
+
+To test the four-layer predictions of Section~\ref{sec:fourlayer} directly on \texttt{Nanbeige4.3-3B}, we executed a second preregistered $1\times\text{L4}$ study replacing the discontinuous projector with $W_{\mathrm{WT}}(a,\gamma)$ (\cite{siliquantpr165}; $1{,}676\text{ s}$ running, $\$0.3724$ GPU spend, $96/96$ AST mutants and $54/54$ tamper mutants killed; sealed \texttt{P0} JSON plus verbatim \texttt{P1a}/\texttt{P1b} stdout prior to a $28\text{ m}$ timeout at \texttt{P1c} entry). Bypassing $O(d^3)$ eigendecomposition accelerated $88$-site Hessian and $V_{\mathrm{REM}}$ construction $\sim 6\times$ ($144.85\text{ s}$ total; $\text{orth\_leak} = 4.10 \times 10^{-8}$, \texttt{rem\_perp\_trace} $= 18.42\%$, calibration tail leak $0.00170$ vs.\ $0.01476$ random-raw).
+
+\begin{table}[t]
+\centering
+\caption{Live \texttt{Nanbeige4.3-3B} smooth Woodbury--Tikhonov (\texttt{WT-NREM}) results \cite{siliquantpr165} across BF16 (\texttt{P1a}) and $4$-bit/$3$-bit RTN (\texttt{P1b}), compared against Part-1 hard-cutoff NREM-SHY; Max $|w|$ denotes \texttt{global\_max\_abs}.}
+\label{tab:part2}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}P{1.55cm}LrrP{2.60cm}rr@{}}
+\toprule
+Precision & Configuration & KLD $\downarrow$ & PPL $\downarrow$ & $\Delta$ vs.\ Base & Prompts & Max $|w|$ \\
+\midrule
+BF16 & Baseline (\texttt{P0} sealed) & $0.00000$ & $31.73$ & --- & $9/16$ & $1.4141$ \\
+BF16 & \texttt{wt\_safe\_1} ($10^{-2}, 0.75$) & $\mathbf{0.04752}$ & $\mathbf{32.77}$ & $\le 0.05$ PASS & $9/16$ & $\le 1.4219$ \\
+BF16 & Nulls (\texttt{unif} / \texttt{rand\_spd}) & $0.0825 / 0.1529$ & --- & $+73.7 / +221.8\%$ & --- & --- \\
+BF16 & \texttt{wt\_aggr} vs.\ \texttt{unif\_aggr} & $0.9459$ vs.\ $0.6941$ & --- & Null beats aggr & $4$ vs.\ $6/16$ & $\le 1.4219$ \\
+\midrule
+4b RTN & Baseline & $0.47453$ & $35.24$ & --- & $6/16$ & --- \\
+4b RTN & \texttt{wt\_safe\_1} ($10^{-2}, 0.75$) & $\mathbf{0.45929}$ & --- & $\mathbf{-3.21\%}$ & $5/16$ & --- \\
+4b RTN & \texttt{wt\_safe\_2} ($10^{-3}, 0.50$) & $0.46102$ & $\mathbf{34.36}$ & $-2.85\%$ & $5/16$ & --- \\
+4b RTN & Matched nulls (all $4$) & $\ge 0.49421$ & --- & $\ge +4.15\%$ & (\texttt{rand} $8/16$) & --- \\
+\midrule
+3b RTN & Baseline & $3.59069$ & $467.26$ & --- & $0/16$ & --- \\
+3b RTN & \texttt{wt\_aggr} ($5\times 10^{-2}, 0.50$) & $\mathbf{2.33749}$ & $\mathbf{137.77}$ & $\mathbf{-34.90\%}$ ($3.39\times$ PPL) & $1/16$ & --- \\
+3b RTN & Nulls (\texttt{unif} / \texttt{rand\_spd}) & $3.340 / 4.187$ & --- & $-7.0 / +16.6\%$ & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The measurements in Table~\ref{tab:part2} test each prediction from Section~\ref{sec:fourlayer} and expose where the smooth filter stops helping:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Gibbs Elimination and AM--GM Verification (\texttt{P1a} $3/3$ \textsc{Verified}):} Across all $10/10$ smooth configurations, \texttt{global\_max\_abs} remains bounded at $\le 1.4219$ ($8/10$ unchanged at $1.4141$, eliminating Part-1's $2.2969$ Gibbs spike), while empirical spectral distortion obeys the AM--GM ceiling (\texttt{amgm\_max\_r} $\le 0.8173 \le 1.001$). Five of ten safe settings clear the preregistered $\text{BF16 KLD} \le 0.05$ cap with $9/16$ prompts intact; \texttt{wt\_safe\_1} ($10^{-2}, 0.75$) hits $\text{KLD} = 0.04752$ ($\text{PPL} = 32.7736$), outperforming \texttt{null\_unif\_frob} ($-42.41\%$) and \texttt{null\_rand\_spd} ($-68.93\%$). At the aggressive dose \texttt{wt\_aggr} ($5\times 10^{-2}, 0.50$), however, \texttt{null\_unif\_aggr} beats \texttt{wt\_aggr} on BF16 ($\text{KLD } 0.69412$, $6/16$ vs.\ $0.94594$, $4/16$).
+  \item \textbf{4-Bit Reversal and 3-Bit Compression (\texttt{P1b} \textsc{Verified} on both):} Smooth \texttt{WT-NREM} reverses Part-1's $4$-bit failure: \texttt{wt\_safe\_1} reduces $4$-bit RTN KLD from $0.47453$ to $0.45929$ ($-3.21\%$) and \texttt{wt\_safe\_2} ($10^{-3}, 0.50$) lowers $4$-bit perplexity from $35.2420$ to $34.3582$ while beating all four matched nulls ($\ge 0.49421$). Both safe $4$-bit settings dip on the $16$-prompt suite ($6/16 \to 5/16$, whereas \texttt{null\_rand\_spd} reaches $8/16$). On $3$-bit RTN, \texttt{wt\_aggr} cuts KLD $-34.90\%$ ($3.59069 \to 2.33749$, $\text{PPL } 467.26 \to 137.77$, $3.39\times$ lower perplexity, $1/16$ prompts), remaining well below all four nulls ($\ge 3.21750$); it trails Part-1's hard-cutoff $3$-bit KLD ($1.6794$) because \texttt{wt\_aggr} stopped at the $\text{BF16 KLD} \le 1.0$ guardrail while still descending steeply ($3.59 \to 3.30 \to 2.93 \to 2.34$).
+  \item \textbf{Live Bit-Width Transition ($a^*(b) \propto 4^{-b}$):} Optimal relative damping shifts $5.0\times$ upward from $4$-bit ($a_{\mathrm{rel}} = 10^{-2}$) to $3$-bit ($a_{\mathrm{rel}} = 5\times 10^{-2}$), matching the theoretical $4.0\times$ prediction, while \texttt{wt\_aggr} flips sign from $+125.28\%$ degradation at $4$-bit to $-34.90\%$ rescue at $3$-bit.
+  \item \textbf{Unrun Follow-Up Stages:} Redundant \texttt{fp32} Cholesky re-solves ($\sim 118\text{ s/call}$, $\sim 1{,}160\text{ s}$ overhead) triggered a $28\text{ m}$ timeout at \texttt{P1c} entry in \cite{siliquantpr165}, motivating the cached-Cholesky Part-2b suite below.
+\end{enumerate}
+
+\paragraph{Cross-Part Measurement Reproducibility Note.}
+Two small cross-part differences across Tables~\ref{tab:pilot}--\ref{tab:part2b} arise directly from verified harness upgrades rather than model drift: (i) $4$-bit RTN baseline prompt accuracy shifts from $5/16$ in Part~1 (\texttt{batch\_size} $= 1$) to $6/16$ in Parts~2 and 2b (verified \texttt{batch\_size} $= 4$, where left-padded BF16 decoding flips one marginal code prompt while WT2 KLD $= 0.474534$ and PPL $= 35.2420$ remain bit-identical); and (ii) \texttt{wt\_safe\_1} ($a_{\mathrm{rel}} = 10^{-2}, \gamma = 0.75$) differs slightly between Part~2's direct per-configuration FP32 Cholesky solve (BF16 KLD $0.04752$, $4$-bit RTN KLD $0.45929$) and Part~2b's three-ridge FP16-cached resolvent residual $Z(a) = a W (H+aI)^{-1}$ ($462$ FP16 tensors: BF16 KLD $0.05031$, $4$-bit RTN KLD $0.45834$, preserving identical \texttt{frob\_ratio} $= 0.9795$ and \texttt{global\_max\_abs} $= 1.4141$).
+
+\subsection{Cached-Cholesky Completion: Live REM Overdose Cliff, Torpor Controls, and Schur Composition (\texttt{siliquant\#168})}
+\label{sec:part2b}
+
+Eliminating redundant Cholesky re-solves across two cached $1\times\text{L4}$ stages (\cite{siliquantpr168}; $\$0.5736$ productive / $\$0.8376$ total spend, $23/23$ tamper + $215/215$ AST $= 238/238$ mutants killed, zero-drift weight parity verified) completed all remaining \texttt{Nanbeige4.3-3B} gates ($4$ \textsc{Verified}, $2$ \textsc{Partial}, $3$ \textsc{Falsified}; Table~\ref{tab:part2b}).
+
+\begin{table}[t]
+\centering
+\caption{Cached-Cholesky \texttt{Nanbeige4.3-3B} Part-2b verdicts \cite{siliquantpr168}: REM therapeutic/overdose cliff, torpor controls, \texttt{WT-NREM} vs.\ \texttt{PC-WSC+DRQ}, and orthogonal \texttt{REM + PC-WSC+DRQ} composition.}
+\label{tab:part2b}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}P{3.0cm}P{1.6cm}LL@{}}
+\toprule
+Gate / Comparison & Verdict & Key Live Measurements & Structural Interpretation \\
+\midrule
+\texttt{P0\_parity} & \textsc{Verified} & PPL $31.7334$, $9/16$, $\text{orth\_leak}=4.10\times 10^{-8}$ & Exact baseline + AM--GM ($\le 0.8173$) \\
+\texttt{P2a\_therapeutic} & \textsc{Verified} & $\varepsilon^*=0.30, k=64$: PPL $31.2269$, KLD $0.02225$ & DreamAmp $-9.58\%$, AdvAmp $-10.71\%$ \\
+\texttt{P2b\_\allowbreak overdose\_\allowbreak cliff} & \textsc{Verified} & $\varepsilon: 1.0 \to 2.5$: KLD $0.1391 \to 1.5312$ ($11.01\times$) & PPL $31.03 \to 92.88$; Adv $-46.1\% \to +363.5\%$ \\
+\texttt{P1b\_uncapped\_3b} & \textsc{Partial} & Best \texttt{wt\_a5e-2\_g0.35}: 3b KLD $2.2396$ (PPL $120.91$) & Gibbs-free ($\le 1.4219$); trails Hard-SHY ($1.6794$) \\
+\texttt{torpor\_freeze} & \textsc{Partial} & 3b: $2.2396$ vs.\ $3.9491$; 4b BF16 $0.0503$ vs.\ $0.0305$ & RMSNorm absorbs 4b scalar; active wins 4b RTN \\
+\texttt{P1c\_4b\_\allowbreak pcwsc\_drq} & \textsc{Falsified} & Base $0.19454$ vs.\ \texttt{wt\_safe\_1} $0.20114$ ($+0.00660$) & Double-counts $(H+aI)$ Schur operator \\
+\texttt{P1c\_3b\_\allowbreak pcwsc\_drq} & \textsc{Falsified} & Base $1.15698$ vs.\ \texttt{best\_wt\_3b} $1.66406$ ($+0.50708$) & Tracks irreversible pre-quantisation drift \\
+\texttt{P3\_braid} & \textsc{Falsified} & 3b RTN synergy $-0.31897$; BF16 $0.07026 > 0.06$ & Commutator tiny ($0.00158$); fails 4b cap \\
+\texttt{rem\_only} + \texttt{PC-WSC+DRQ} & Emergent & KLD $0.19735$ ($+0.00281$, PPL $31.89$) & DreamAmp $-10.0\%$, AdvAmp $-3.6\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+These cached-Cholesky runs separate live REM dynamics, torpor controls, and Schur-operator composition:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Live Therapeutic Window and Overdose Cliff (\texttt{P2a}, \texttt{P2b} \textsc{Verified}):} Rank-$64$ REM deflation at $\varepsilon^* = 0.30$ lowers BF16 perplexity below baseline ($31.7334 \to 31.2269$, $\text{KLD} = 0.02225 \le 0.05$, $9/16$ prompts) while reducing dream amplification by $-9.58\%$ and adversarial perturbation amplification by $-10.71\%$ (mean $-10.14\%$), outperforming rank-$64$ random orthogonal ($\text{DreamAmp } +3.7\%$) and raw random ($\text{KLD } 0.0735$, $\text{DreamAmp } +7.8\%$) nulls. Pushing $\varepsilon$ across $1.00 \to 1.50 \to 2.00 \to 2.50$ triggers an $11.01\times$ KLD explosion ($0.1391 \to 0.3686 \to 0.6864 \to 1.5312$), collapses perplexity ($31.03 \to 92.88$) and prompts ($7/16 \to 2/16$), and flips adversarial amplification from $-46.1\%$ to $+363.5\%$, directly corroborating Theorem~\ref{thm:rem} on live transformer weights.
+  \item \textbf{Torpor Controls (\textsc{Partial}):} At $3$-bit, active \texttt{WT-NREM} beats passive torpor freeze by a wide margin ($2.2396$ vs.\ $3.9491$, PPL $660.66$, and \texttt{wt(1.5e-1, 0.50)} $2.4781$ vs.\ uniform $4.7758$). At $4$-bit BF16, RMSNorm absorbs a $2\%$ scalar shift ($\text{torpor\_4b } 0.0305$ vs.\ \texttt{wt\_safe\_1} $0.0503$), though active \texttt{wt\_safe\_1} still wins $4$-bit RTN ($0.4583$ vs.\ $0.4748$).
+  \item \textbf{Falsification of Pre-Quantisation \texttt{WT-NREM + PC-WSC+DRQ} (\texttt{P1c} \textsc{Falsified}):} Running \texttt{WT-NREM} ahead of \texttt{PC-WSC+DRQ} degrades both $4$-bit ($0.20114$ vs.\ $0.19454$, $+0.00660$) and $3$-bit ($1.66406$ vs.\ $1.15698$, $+0.50708$). That falsification corroborates Layer~2's unification (Theorem~\ref{thm:variational}): because \texttt{WT-NREM} and \texttt{PC-WSC+DRQ} apply the same $(H+aI)$ Schur-complement operator, stacking them double-counts spectral attenuation while \texttt{PC-WSC+DRQ} already tracks irreversible pre-quantisation drift. Similarly, the composite \texttt{WT-NREM $\times$ REM} braid shows near-zero commutator ($\text{rel\_frob} = 0.001580$) and strong $3$-bit RTN synergy ($-0.31897$), yet exceeds the strict $\text{BF16} \le 0.06$ ($0.07026$) and $4$-bit \texttt{PC-WSC+DRQ} ($0.21001$) gates.
+  \item \textbf{Emergent Exploratory Synergy (\texttt{REM + PC-WSC+DRQ}):} Because $V_{\mathrm{REM}}$ lies orthogonal to $U_T$ ($\text{orth\_leak} = 4.10 \times 10^{-8}$), an exploratory post-hoc test of standalone \texttt{rem\_only(0.30)} avoids double-counting $(H+aI)$: paired with $4$-bit \texttt{PC-WSC+DRQ}, it adds only $+0.00281$ KLD ($0.19735$ vs.\ $0.19454$, PPL $31.89$) while reducing $\text{DreamAmp}$ by $-10.0\%$ ($0.5963 \to 0.5368$) and $\text{AdvAmp}$ by $-3.6\%$ ($0.2661 \to 0.2564$).
+\end{enumerate}
+
+\subsection{Looped-MoE Scale-Up on \texttt{Inkling-2-Mini} (\texorpdfstring{$26.4\text{B}$}{26.4B}, \texttt{siliquant\#169})}
+\label{sec:inkling}
+
+To test whether USWS block-Schur partitioning, REM orthogonal deflation, the overdose cliff, and Schmitt-PAC loop control hold at $26.4\text{B}$ sparse looped-MoE scale, we evaluated \texttt{thinkingmachines/\allowbreak Inkling-2-Mini} (Apache-2.0, $128$-expert top-$8$ routing, $24$ physical layers arranged as $6$ prelude + $12$-layer recurrent core $\times 3$ passes + $6$ postlude $= 48$ logical routed steps; $192$ BF16/FP32 control-plane tensors $= 644{,}087{,}808$ parameters; $3{,}072$ NVFP4/MXFP8 expert tensors held untouched) on $1\times\text{NVIDIA H200}$ (\cite{siliquantpr169}; $\$1.3611$ final H200 run / $\$2.9092$ cumulative, $276.052\text{ W}$ avg / $458.425\text{ W}$ peak, $1.544957\text{ J/tok}$, $51.023\text{ GiB}$ peak PyTorch VRAM, $24/24$ mutants killed, $5/5$ CI checks green). Table~\ref{tab:inkling} summarises the preregistered scorecard, where two gates pass and two fail.
+
+\begin{table}[t]
+\centering
+\caption{Preregistered $26.4\text{B}$ looped-MoE results on \texttt{Inkling-2-Mini} \cite{siliquantpr169} ($2$ \textsc{Pass}, $2$ \textsc{Fail}; \textsc{No-Go} checkpoint release decision).}
+\label{tab:inkling}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}P{2.95cm}P{1.55cm}LL@{}}
+\toprule
+Gate / Ablation & Verdict & Key Measurements & Mechanism / Scope \\
+\midrule
+Gate 1: Looped-MoE USWS & \textsc{Fail} & $7/2032$ mean ($0.00$ err); Fiedler wins $48/48$ & $\rho_{\mathrm{USWS}}$ $0.6774 \to 0.6351 \to 0.6255$; split domain shift ($0.543$) \\
+Gate 2: Control-Plane REM & \textsc{Fail} & $\varepsilon^*=0.50$: PPL $7.8650$, KLD $0.01225$ & \texttt{DreamRed} $-1.60\%$ (routers flip sign); \textsc{No-Go} publish \\
+$\hookrightarrow$ \texttt{loop\_\allowbreak controllers\_\allowbreak only} & Isolation & $14.16\text{M}$ params: KLD $0.00131$, \texttt{DreamRed} $+0.87\%$ & Concise $8/12 \to 9/12$, trap $1/8 \to 3/8$ ($5/8$ stalls) \\
+Gate 3: Overdose Cliff & \textsc{Pass} & KLD ratio $7.7709\times$ ($\varepsilon=1.50$), $12.4924\times$ ($2.00$) & \texttt{DreamRed} $+17.35\%$, \texttt{AdvRed} $+13.17\%$ at $\varepsilon=2.00$ \\
+Gate 4: Schmitt-PAC (\$0 GPU) & \textsc{Pass} & Acc $20/20 \to 20/20$, clean FPR $0/4$ & Stalls $-66.7\%$ ($15\% \to 5\%$); KV $-7.84\%$; chatter $-83.3\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{USWS Scaling and Split-Half Domain Shift (Gate~1):} Across all $48/48$ logical routed steps ($24/24$ physical layers: $6$ prelude, $12\times 3$ recurrent core, $6$ postlude), empirical MoE co-activation matches the theoretical $7/2032$ mean with $0.00\times 10^0$ max absolute error, and out-of-sample spectral Fiedler bisection beats random partitioning on $48/48$ steps (pair Gini $0.7356\text{--}0.8804$ vs.\ $0.150$ null; $\rho_{\mathrm{USWS}}$ tightening monotonically across recurrent passes $0.6774 \to 0.6351 \to 0.6255$ vs.\ random $0.8021 \to 0.7851 \to 0.7683$; router turnover $37.41\%$ pass $1\to 2$ and $44.24\%$ pass $2\to 3$). Gate~1 failed strictly on \texttt{cross\_\allowbreak pass\_\allowbreak hessian\_\allowbreak p1\_\allowbreak p2\_\allowbreak over\_\allowbreak null} $= 0.543$ ($0.61607 / 1.13525$) because the locked unstratified half split pitted $14$ WikiText-2 chunks against $2$ WikiText-2 plus $12$ chat-QA traces (domain shift rather than IID variance).
+  \item \textbf{Causal Isolation of MoE Router Sign-Flip (Gate~2 \textsc{No-Go}) and $26.4\text{B}$ Overdose Cliff (Gate~3 \textsc{Pass}):} Restricting REM to the control plane maintains $\max \text{orth\_leak} = 5.00\times 10^{-8}$ ($6.07\times$ lower calibration leakage than raw), bit-exact \texttt{zero\_drift}, and low perplexity ($\text{WT2 PPL } 7.8650$ vs.\ $7.9074$ base, $\text{KLD } 0.01225$ at $\varepsilon^*=0.50$, Concise KLD $0.03852$, $3.80\times$ below random-raw $0.14622$), yet fails the $>5\%$ safe suppression gate with \texttt{mean\_suppression} $= -0.00954$ (\texttt{DreamRed} $= -1.60\%$, \texttt{AdvRed} $= -0.31\%$), forcing a \textsc{No-Go} release decision. Causal ablation pinpoints two causes: leaving $92.7\%$ of parameters inside untouched quantised SwiGLU experts caps safe suppression, and perturbing the $24$ MoE routers flips \texttt{DreamRed} negative ($+0.87\%$ on \texttt{loop\_\allowbreak controllers\_\allowbreak only} and $+0.79\%$ on \texttt{attn\_\allowbreak and\_\allowbreak ctrl\_\allowbreak no\_\allowbreak router} versus $-1.60\%$ once routers are included). Isolating \texttt{loop\_\allowbreak controllers\_\allowbreak only} ($14.16\text{M}$ parameters) holds $\text{WT2 KLD} = 0.00131$, improves concise accuracy $8/12 \to 9/12$, and triples loop-trap accuracy $1/8 \to 3/8$. At higher step sizes ($\varepsilon = 1.50, 2.00$), WT2 KLD jumps $7.7709\times$ and $12.4924\times$ ($0.00727 \to 0.05649 \to 0.09081$) while dual suppression emerges ($\text{DreamRed} +17.35\%$, $\text{AdvRed} +13.17\%$, concise $9/12$), confirming Theorem~\ref{thm:rem}'s overdose cliff at $26.4\text{B}$ MoE scale.
+  \item \textbf{Schmitt-PAC Loop Controller at Zero Extra GPU Cost (Gate~4 \textsc{Pass}):} Deploying the hysteretic Schmitt-PAC controller from Section~\ref{sec:comparative} on live inference preserves $20/20$ exact accuracy ($0.0\text{ pp}$ regression) with $0/4$ clean false positives and $0$ dwell violations (\texttt{min\_dwell\_theorem} $= 2$, \texttt{dwell\_required} $= 3$), while cutting live stalls from $15.0\%$ to $5.0\%$ ($-66.7\%$, catching all $3$ baseline stalls and saving $-42.2\%$ pre-cutoff tokens $4{,}931 \to 2{,}850$), reducing single-stream KV-cache replay tokens by $-7.839\%$ overall, and suppressing threshold chatter by $-83.33\%$ vs.\ single-mid ($5$ vs.\ $30$) and $-72.22\%$ vs.\ single-high ($5$ vs.\ $18$).
+\end{enumerate}
+
+\subsection{Sparse-MoE Scale-Up on \texttt{Qwen4-35B-A3B} (\texorpdfstring{$35\text{B}$}{35B}, \texorpdfstring{$256\text{E/top-}8$}{256E/top-8}, \texttt{siliquant\#170})}
+\label{sec:qwen4}
+
+We next scaled across a $35\text{B}$ $256$-expert top-$8$ sparse MoE (\texttt{Qwen/Qwen4-35B-A3B}, $40$ routers, $10{,}240$ experts, $310$ linear layers) on $1\times\text{NVIDIA H200}$ (\cite{siliquantpr170}; $\$6.890$ completed compute / $\sim\$9.395$ conservative upper bound, $335.26\text{--}452.82\text{ W}$ avg / $550.97\text{ W}$ peak, $5.6735\text{--}5.9809\text{ J/tok}$, $90.39\text{--}100.31\text{ GiB}$ peak VRAM, $20/20$ mutants killed, $7$ \textsc{Verified} / $3$ \textsc{Partial} / $4$ \textsc{Falsified}; Table~\ref{tab:qwen4}).
+
+\begin{table}[t]
+\centering
+\caption{Live $35\text{B}$ sparse-MoE results on \texttt{Qwen4-35B-A3B} \cite{siliquantpr170}: universal overdose cliff, sparse-MoE router amplification, flat Hadamard braiding, USWS, and Schmitt-MultiBand control.}
+\label{tab:qwen4}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}P{3.05cm}P{1.6cm}LL@{}}
+\toprule
+Experiment Arm & Verdict & Key Live Measurements & Mechanism / Scope \\
+\midrule
+Baseline parity & \textsc{Verified} & PPL $9.7696$, $12/12$ prompts, $11/12$ OCR & $\max\text{orth\_leak}=4.0\times 10^{-8}$ ($4.2\times$ lower cal leak) \\
+USWS ($40/40$ layers) & \textsc{Verified}* & $7/8160$ mean ($0.0$ err), $\rho_{\mathrm{USWS}}$ $0.8467 \to 0.7218$ & Hub Gini $0.9535$; slower than uniform ($0.6397$) \\
+BF16 FWHT fold-back & \textsc{Falsified} & \texttt{rel\_frob} $= 3\times 10^{-8} \implies 3.83\%$ rtr flips & Amplifies to $0.022557$ WT2 KLD (PPL $9.8658$) \\
+$4$-bit FWHT $\times$ \texttt{PC-WSC+DRQ} & \textsc{Partial} & KLD $0.096349$ vs.\ $0.107644$ ($-10.49\%$), $12/12$ OCR & Pays $0.0226$ fold tax; Haar $0.094115$ ($12/12$ OCR) \\
+$3$-bit RTN \texttt{WT-NREM} & \textsc{Falsified} & KLD $0.440778$ vs.\ $0.299151$ plain ($+47.3\%$) & $15.57\%$ router flips (torpor $0.335337$) \\
+\texttt{REM(2.00)} Overdose Cliff & \textsc{Verified} & KLD $0.04584 \to 0.57640$ ($12.6\times$), PPL $13.24$ & Completes 3/3 cliff ($11.01\times$, $12.49\times$, $12.6\times$) \\
+\texttt{REM(0.15)} $+$ $4$-bit \texttt{PC-WSC+DRQ} & \textsc{Partial} & $+0.006153$ KLD (PPL $10.035$), DreamAmp $-4.2\%$ & AdvAmp $-9.9\%$ (shared); DreamAmp REM-specific \\
+Schmitt-MultiBand (static) & \textsc{Verified} & $12/12$ OCR ($0/12$ FPR), $3/3$ exploits latched & Adv KL $1.0234 \to 0.4528$ ($-55.8\%$); chatter $-93.75\%$ \\
+Schmitt-MultiBand (white-box PGD) & \textsc{Falsified} & Blocks $1/2$ (\texttt{table\_invoice}); \texttt{ocr\_serial} bypass & Flips inside clean cone ($1.615 \ll 4.232$, $0/2$ latch) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The $35\text{B}$ sparse-MoE runs test the overdose cliff, router amplification, USWS partitioning, and multi-band Schmitt control:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Three-for-Three Universal Overdose Cliff:} Pushing BF16 \texttt{REM} from $\varepsilon = 0.30$ ($\text{KLD} = 0.045842$) to $\varepsilon = 2.00$ triggers a $12.57\times$ ($12.6\times$) KLD jump to $0.576404$ (PPL $13.24$), reproducing Theorem~\ref{thm:rem}'s therapeutic-to-overdose transition across three distinct scales and architectures: $3\text{B}$ dense ($11.01\times$), $26.4\text{B}$ looped-MoE ($12.49\times$), and $35\text{B}$ $256$-expert MoE ($12.6\times$). At the safe operating point $\varepsilon = 0.15$ paired with $4$-bit \texttt{PC-WSC+DRQ}, \texttt{REM} adds only $+0.006153$ KLD ($\text{PPL } 10.163 \to 10.035$) while cutting \texttt{DreamAmp} by $-4.2\%$ ($11.58$, REM-specific vs.\ orthogonal random $12.07$) and \texttt{AdvAmp} by $-9.9\%$ ($201.4$, shared with $H$-orthogonal random $194.3$), whereas raw random perturbations worsen both KLD ($0.1324$) and \texttt{DreamAmp} ($12.25$).
+  \item \textbf{Universal Sparse-MoE Router Amplification Law:} Folding exact FP32 fast Walsh--Hadamard transform (\texttt{FWHT}) rotations $(W Q) Q^\top \to \text{bf16}$ (\texttt{fwht\_err} $= 1.2\times 10^{-7}$, \texttt{rel\_frob} $= 3\times 10^{-8}$, touching $0.021\%$ of weights) amplifies across $40$ sparse-MoE layers into $3.83\%$ top-$8$ router flips and $0.022557$ WT2 KLD ($\text{PPL } 9.8658$). The same mechanism explains why $3$-bit RTN \texttt{WT-NREM} degrades KLD by $+47.3\%$ ($0.440778$ vs.\ $0.299151$ plain RTN; torpor freeze $0.335337$) via $15.57\%$ router flips, echoing \texttt{Inkling-2-Mini}'s router sign-flip. Even after paying that $0.0226$ fold-back tax, flat Hadamard braiding \texttt{FWHT} $\times$ $4$-bit \texttt{PC-WSC+DRQ} still beats unrotated $4$-bit \texttt{PC-WSC} by $-10.49\%$ ($0.096349$ vs.\ $0.107644$ disjoint KLD; $7.06\%$ vs.\ $7.79\%$ router flips; $12/12$ vs.\ $11/12$ OCR; $12/12$ prompts; matched Haar $0.094115$), pointing directly toward online $O(d\log d)$ activation-space FWHT to remove the weight-fold tax.
+  \item \textbf{$40/40$-Layer USWS and Hub-Expert Slowdown:} Empirical co-activation matches $7/8160$ ($0.0$ max error) with $16.92\%$ active pairs ($\text{Gini} = 0.9535$, $62.18\times$ token-weighted over uniform). Out-of-sample Fiedler partitioning cuts cross-half coupling $99.33\% \to 81.31\%$ and lowers $\rho_{\mathrm{USWS}}$ on all $40/40$ layers ($0.8467 \to 0.7218$ binary, $0.7025$ weighted), yet hub experts keep live routing slower than the uniform-routing null ($0.6397$; live beats uniform on $7/40$ layers).
+  \item \textbf{Schmitt-MultiBand Control and White-Box PGD Boundary:} Recalibrating Schmitt hysteresis across multiple spectral bands resolves the single-threshold clean false-positive clash ($12/12$ OCR, $0/12$ FPR vs.\ $11/12$, $1/12$ FPR on \texttt{resistor\_11px}), latches $3/3$ static exploits ($0/3$ active, $-55.8\%$ exact $-55.76\%$ residual adversarial KL $1.0234 \to 0.4528$ vs.\ $0/3$ latched on single-threshold), holds $0.0$ WT2 KLD, and cuts chattering $-93.75\%$ ($16 \to 1$ flips). Under live white-box \texttt{STE+EoT PGD} ($\ell_\infty \le 8/255$), all multi-band arms block \texttt{table\_invoice\_13px}, yet \texttt{ocr\_serial\_12px} flips \texttt{Q->O} inside the clean spectral cone (\texttt{score} $= 1.615 \ll 4.232$, $0/2$ latched, $1/2$ bypass, mean KL $11.938$ vs.\ $12.469$ single-band / $13.219$ single-threshold).
+\end{enumerate}
+
+\subsection{Formal-Oracle Falsification on \texttt{Goedel-Prover-V2-8B} (\texorpdfstring{$2{,}400$}{2,400} Lean Proofs, \texttt{siliquant\#171})}
+\label{sec:goedel}
+
+Evaluating consolidation and quantisation against a deterministic compiler oracle tests whether surrogate perplexity and amplification metrics track true reasoning fidelity. Across $8$ cloud GPU jobs on \texttt{Goedel-Prover-V2-8B} (\cite{siliquantpr171}; $\$5.2448 / \$5.30$ cap, $13/13$ verification mutants killed, $2{,}400$ Lean~4.36.0 proofs graded locally via \texttt{leanchecker --fresh} with $0$ accepted axiom violations and $1$ disallowed-axiom attempt each in \texttt{Arm5} and \texttt{Arm5b} caught and rejected; \texttt{Arm6}, \texttt{Arm6b}, \texttt{Arm7}, \texttt{Arm8} and post-sweep teardown stopped at the budget cap), we measure exact \texttt{Pass@1} and \texttt{Pass@4} across $80$ held-out theorem targets ($320$ proof attempts per arm; Table~\ref{tab:goedel}).
+
+\begin{table}[t]
+\centering
+\caption{Exact Lean~4.36.0 oracle results on \texttt{Goedel-Prover-V2-8B} \cite{siliquantpr171} ($2{,}400$ graded proofs; \texttt{Arm6..8} budget-stopped). Note the monotonic \texttt{Pass@4} erosion under \texttt{REM} despite improved surrogates, and stochastic collapse under \texttt{FWHT}.}
+\label{tab:goedel}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}Lrrrrrrr@{}}
+\toprule
+Arm & PPL $\downarrow$ & KLD $\downarrow$ & \texttt{FailAmp} $\downarrow$ & \texttt{AdvAmp} $\downarrow$ & \texttt{Pass@1} $\uparrow$ & \texttt{Pass@4} $\uparrow$ & Loops $\downarrow$ \\
+\midrule
+\texttt{Arm0}: BF16 base & $4.0655$ & $0.000000$ & $1498.51$ & $301.36$ & $6/80$ ($7.5\%$) & $10/80$ ($12.5\%$) & $15$ \\
+\texttt{Arm1}: BF16 \texttt{REM}(0.15) & $\mathbf{4.0620}$ & $0.000625$ & $\mathbf{1456.77}$ & $\mathbf{262.47}$ & $4/80$ ($5.0\%$) & $8/80$ ($10.0\%$) & $13$ \\
+\texttt{Arm2}: BF16 \texttt{REM}(0.30) & $4.0667$ & $0.001393$ & $1521.95$ & --- & $3/80$ ($3.8\%$) & $6/80$ ($7.5\%$) & $9$ \\
+\texttt{Arm3}: BF16 \texttt{REM}(2.00) & $4.2218$ & $0.046184$ & --- & --- & $2/80$ ($2.5\%$) & $5/80$ ($6.3\%$) & $214$ \\
+\texttt{Arm4}: 4b RTN & $4.1637$ & $0.047309$ & $1614.48$ & --- & $6/80$ ($7.5\%$) & $10/80$ ($12.5\%$) & $17$ \\
+\texttt{Arm5}: 4b \texttt{PC-WSC+DRQ} & $4.1168$ & $0.014879$ & --- & --- & $\mathbf{9/80}$ ($\mathbf{11.3\%}$) & $\mathbf{11/80}$ ($\mathbf{13.8\%}$) & $11$ \\
+\texttt{Arm5b}: 4b \texttt{FWHT+DRQ} & $4.0803$ & $\mathbf{0.007094}$ & --- & --- & $7/80$ ($8.8\%$) & $7/80$ ($8.8\%$) & $\mathbf{7}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Grading against an exact Lean compiler separates genuine reasoning gains from surrogate artefacts:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{$4$-Bit \texttt{PC-WSC+DRQ} Outperforms BF16 (\texttt{Arm5}):} Without rotation overhead, $4$-bit \texttt{PC-WSC+DRQ} cuts KLD $3.18\times$ below RTN ($0.014879$ vs.\ $0.047309$), lifts greedy \texttt{Pass@1} by $+3.75\text{ pp}$ over BF16 ($9/80$ vs.\ $6/80$, $\text{gain}=3, \text{loss}=0$, adding \texttt{int\_\allowbreak nonneg\_\allowbreak exists\_\allowbreak nat}, \texttt{nat\_ac\_wz}, and \texttt{z\_eq\_subPair}), raises \texttt{Pass@4} to $11/80$ ($110\%$ retention vs.\ $10/80$), and cuts proof loops by $-26.7\%$ ($15 \to 11$).
+  \item \textbf{REM Surrogate--Oracle Dissociation:} With orthogonality verified across all three GPU classes ($\max\text{orth\_leak} \le 4.26\times 10^{-8}$ across H200, A100, and L4), $\varepsilon = 0.15$ improves every surrogate metric simultaneously: PPL drops ($4.0655 \to 4.0620$), \texttt{FailAmp} drops $-2.79\%$ ($1456.77$, beating all three-GPU nulls $1491.74\text{--}1496.55$), \texttt{AdvAmp} drops $-12.9\%$ ($262.47$), and proof loops fall ($15 \to 13 \to 9$ at $\varepsilon=0.30$). Yet verified theorem proving erodes monotonically across nested subsets ($\texttt{Arm3} \subset \texttt{Arm2} \subset \texttt{Arm1} \subset \texttt{Arm0}$: \texttt{Pass@4} $10 \to 8 \to 6 \to 5/80$, $\text{gain}=0$), because projecting out directions orthogonal to calibration data attenuates unseen custom-predicate representations (such as \texttt{rep\_negSucc} and \texttt{rep\_add\_common}).
+  \item \textbf{Four-for-Four Universal Overdose Cliff:} Pushing \texttt{REM} to $\varepsilon = 2.00$ (\texttt{Arm3}) triggers a $73.9\times$ KLD explosion ($0.000625 \to 0.046184$), halves \texttt{Pass@4} ($10/80 \to 5/80$), and multiplies proof loops $14.3\times$ ($15 \to 214$), completing a four-for-four universal overdose cliff across \texttt{Nanbeige4.3-3B} ($11.01\times$), \texttt{Inkling-2-Mini} ($12.49\times$), \texttt{Qwen4-35B-A3B} ($12.6\times$), and \texttt{Goedel-Prover-V2-8B} ($73.9\times$ KLD / $14.3\times$ loops).
+  \item \textbf{FWHT Stochastic Diversity Collapse (\texttt{Arm5b}):} Block-$128$ Hadamard braiding cuts KLD $6.67\times$ below RTN ($0.007094$, $2.10\times$ below \texttt{Arm5}), reduces proof loops by $-53.3\%$ ($7$), and beats BF16 on greedy \texttt{Pass@1} ($7/80$ vs.\ $6/80$), yet yields zero additional solved theorems across stochastic samples $s = 1\dots 3$ (\texttt{Pass@4} $= 7/80 ==$ \texttt{Pass@1}).
+\end{enumerate}
+
+\subsection{Sparse-MoE Validation on \texttt{Gemma-4-26B-A4B} (\texttt{siliquant\#172})}
+\label{sec:gemma4}
+
+To test whether the sparse-MoE laws of Section~\ref{sec:qwen4} generalise across an independent model family, we ran a $15$-gate preregistered evaluation on \texttt{google/\allowbreak gemma-4-26B-A4B-it} ($25.81\text{B}$ parameters, $48.067\text{ GiB}$ BF16, $30$ layers $\times$ $128$ experts top-$8$; \cite{siliquantpr172}: $\$8.216 / \$8.50$ spend, $12/12$ CI checks green, $14/14$ verification mutants killed, \texttt{post\_\allowbreak g2\_\allowbreak zero\_\allowbreak drift\_\allowbreak verified} $= \text{True}$, $10\text{ Hz}$ NVML telemetry sealed across initial parity, USWS, and quantisation/REM stages). Overall, $6$ gates are \textsc{Verified}, $1$ is \textsc{Partial}, $4$ are \textsc{Falsified}, and $4$ white-box adversarial PGD gates remain \textsc{Deferred} after completing disjoint calibration ($\theta_{\mathrm{high}} = 3.634, \theta_{\mathrm{low}} = 1.999, \text{dwell} = 2, \tau = 178.47$), $24$-step control-vector extraction ($97{,}795$ parameters, $\text{clean\_kl} = 0.0134$, $\text{adv\_kl} = 0.0057$), and static probes ($\text{HF\_KL} = 27.938$, $\text{Phase\_KL} = 22.875$; Table~\ref{tab:gemma4}).
+
+\begin{table}[t]
+\centering
+\caption{Live $25.81\text{B}$ sparse-MoE results on \texttt{Gemma-4-26B-A4B-it} \cite{siliquantpr172} ($6$ \textsc{Verified}, $1$ \textsc{Partial}, $4$ \textsc{Falsified}, $4$ \textsc{Deferred}).}
+\label{tab:gemma4}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}P{2.95cm}P{1.6cm}LL@{}}
+\toprule
+Gate / Config & Verdict & Key Live Measurements & Mechanism / Scope \\
+\midrule
+USWS ($128\text{E/top-}8$) & \textsc{Verified} & $7/2032$ mean ($\text{err}=4.337\times 10^{-19}$), $30/30$ bin & $\rho_{\mathrm{USWS}}$ $0.83687 \to 0.69812$; wgt $29/30$ ($0.66645$, null $0.61818$) \\
+BF16 FWHT fold-back & \textsc{Falsified} & FP32 err $1.2\times 10^{-7} \implies 1.641\%$ rtr ties & KLD $0.006018 > 0.001$; confirms MoE router amplification \\
+$4$-bit \texttt{FWHT} $\times$ \texttt{PC-WSC+DRQ} & \textsc{Verified} & $14.752\text{ GiB}$ ($3.26\times$), KLD $0.060035$, $12/12$ & $-17.92\%$ vs.\ DRQ ($0.073144$), $-7.24\%$ Haar, $-5.20\%$ RTN \\
+$3$-bit \texttt{FWHT} $\times$ \texttt{PC-WSC+DRQ} & \textsc{Partial} & $14.169\text{ GiB}$, KLD $0.201066$, $12/12$ prompts & $-5.86\%$ vs.\ 3b DRQ ($0.213586$), $-15.05\%$ vs.\ 3b RTN ($0.236694$) \\
+\texttt{REM(2.0)} Overdose Cliff & \textsc{Verified} & KLD $0.028306 \to 0.544630$ ($19.2408\times$) & Completes 5/5 universal cliff ($11.01\times\text{--}73.9\times$) \\
+$4$-bit \texttt{FWHT} $+$ \texttt{REM(0.15)} & \textsc{Falsified} & PPL $57.4854 < \text{BF16 } 57.6479$, DreamAmp $-4.82\%$ & Raises AdvAmp $6.1749 \to 8.0869$ \& KLD $0.0600 \to 0.0624$ \\
+$3$-bit RTN \texttt{WT-NREM} & \textsc{Falsified} & KLD $0.494990$ ($+109.13\%$ vs.\ RTN $0.236694$) & Exposes PPL-only softening trap ($58.87 \to 51.44$) \\
+White-box PGD suite & \textsc{Deferred} & Disjoint cal $\theta_{\mathrm{high}}=3.634 / \theta_{\mathrm{low}}=1.999$ & Static probes verified ($\text{HF\_KL}=27.938$, $\text{Phase\_KL}=22.875$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Across \texttt{Gemma-4-26B-A4B-it}, the same sparse-MoE mechanisms recur under independent weights:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Four-Bit \texttt{FWHT} $\times$ \texttt{PC-WSC+DRQ} Compression:} Braiding blockwise Hadamard transforms with curvature-whitened DRQ quantisation achieves a $14.752\text{ GiB}$ ($3.26\times$, $4.910/4.584\text{ bpw}$) checkpoint at $\text{KLD} = 0.060035$ ($\text{PPL} = 59.0543$), beating unrotated $4$-bit DRQ by $-17.9222\%$ ($0.073144$), Haar null by $-7.236\%$ ($0.064718$), and a larger $16.828\text{ GiB}$ BF16-attention $4$-bit RTN baseline by $-5.1984\%$ ($0.063327$), with the lowest router replacement ($\text{rtr\_repl} = 0.03776$), $12/12$ OCR, and $12/12$ prompts.
+  \item \textbf{Router Amplification Confirmed on Both MoE Families:} Even though FP32 FWHT inversion error is $1.2\times 10^{-7}$, BF16 mantissa rounding flips $1.641\%$ of router tie-breaks ($\text{KLD} = 0.006018 > 0.001$), confirming across both \texttt{Qwen4} and \texttt{Gemma-4} that sparse MoE routers must stay pinned or use online activation transforms.
+  \item \textbf{Five-for-Five Overdose Cliff and Why \texttt{REM} Must Not Be Baked into Default $4$-Bit Weights:} BF16 \texttt{REM(2.0)} jumps $19.2408\times$ ($0.028306 \to 0.544630$), establishing a $5$-for-$5$ universal cliff across every tested architecture. At $\varepsilon = 0.15$, $H$-orthogonal rank-$64$ \texttt{REM} outperforms raw random nulls ($0.089939$ vs.\ $0.112182$), trims \texttt{DreamAmp} ($-4.82\%$), and pulls $4$-bit FWHT perplexity below BF16 ($57.4854 < 57.6479$), yet fails transfer by raising $4$-bit \texttt{AdvAmp} ($6.174872 \to 8.086868$) and KLD ($0.060035 \to 0.062373$); static \texttt{REM} therefore belongs as an optional runtime adapter rather than inside default quantised weights.
+  \item \textbf{PPL-Only Softening Trap:} On $3$-bit RTN, \texttt{WT-NREM} lowers perplexity ($58.87 \to 51.44$; \texttt{torpor\_freeze} $46.74$) while more than doubling output KL divergence ($0.236694 \to 0.494990$, $+109.1266\%$), demonstrating why KL divergence and task or oracle evaluation cannot be replaced by perplexity alone.
+\end{enumerate}
+
+\subsection{Online-FWHT Release on \texttt{Qwen4-35B-A3B} (\texttt{siliquant\#173})}
+\label{sec:siliqwen_v3}
+
+To eliminate the $0.022557$ BF16 weight fold-back router tax discovered in Section~\ref{sec:qwen4}, we implemented online $O(d\log d)$ blockwise FWHT activation rotation inside a $43.20\text{ GiB}$ ($11$-shard) packed \texttt{Qwen4-35B-A3B} release (\cite{siliqwen4v3hf}, commit \texttt{6b07447a844f}; companion receipt \cite{siliquantpr173}, commit \texttt{454e3ab}: $12/12$ CI checks green, $10/10$ fail-closed mutants killed, $30/30$ uploaded Hub files verified bit-exact against \texttt{SHA256SUMS}). The packed layout combines $36$ \texttt{FwhtSymInt4Experts} layers ($G=64$, $9{,}216$ experts, $14.3438\text{ GiB}$), $4$ sensitivity-selected \texttt{SymInt8Experts} layers ($[16,21,23,30]$, $1{,}024$ experts, $3.0938\text{ GiB}$), $40/40$ untouched BF16 routers, BF16 attention/vision weights, and CPU-pinned \texttt{SymInt8Embedding} per-layer embeddings ($19.67\text{ GiB}$ CPU RAM), requiring $23.532\text{ GiB}$ resident H200 VRAM ($24.135\text{ GiB}$ peak during full cold verification; Table~\ref{tab:siliqwen_v3}).
+
+\begin{table}[t]
+\centering
+\caption{Cold subprocess verification of the uploaded \texttt{SiliQwen-4-35B-A3B-\allowbreak v3-OnlineFWHT-4bit} shards \cite{siliquantpr173,siliqwen4v3hf} vs.\ unrotated and weight-folded $4$-bit \texttt{Qwen4-35B-A3B} baselines.}
+\label{tab:siliqwen_v3}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Lrrrrr@{}}
+\toprule
+Configuration & WT2 PPL $\downarrow$ & WT2 KLD $\downarrow$ & Top-1 $\uparrow$ & Prompts & OCR \\
+\midrule
+BF16 Upstream Baseline & $9.7696$ & $0.000000$ & $100.0\%$ & $12/12$ & $11/12$ \\
+Unrotated $4$-bit \texttt{PC-WSC} & --- & $0.107644$ & --- & --- & $11/12$ \\
+Weight-Folded \texttt{FWHT} $\times$ $4$-bit \texttt{PC-WSC+DRQ} & --- & $0.096349$ & --- & $12/12$ & $12/12$ \\
+\textbf{Online-\texttt{FWHT} $4$-bit \texttt{PC-WSC+DRQ} (cold)} & $\mathbf{9.7502}$ & $\mathbf{0.068006}$ & $86.85\%$ & $\mathbf{12/12}$ & $\mathbf{12/12}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Cold subprocess reloads of the uploaded shards ($5.3\text{ s}$ / $5.49\text{ s}$ load time, \texttt{delta\_wt2\_ppl} $= +0.000000$, \texttt{delta\_wt2\_nll} $= +0.000000$) separate the effects of online activation rotation, the fused Triton kernel, the companion vision guard, and board-level power telemetry:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Elimination of the Router Fold-Back Tax:} Keeping all $40/40$ routers in BF16 and moving FWHT online cuts disjoint WT2 KLD to $0.068006$ ($-36.8\%$ vs.\ unrotated $0.107644$, $-29.4\%$ vs.\ weight-folded $0.096349$; $\text{top1\_match} = 86.85\%$, $\text{router\_jaccard} = 0.8896$, $\text{rtr\_repl} = 0.06354$), lowers disjoint WT2 perplexity to $9.7502$ (below BF16 $9.7696$), and achieves $12/12$ exact prompts and $12/12$ high-res OCR (exceeding BF16 $11/12$). Rejected ablations verify both design boundaries: quantising the $310$ attention/vision linears degrades KLD to $0.1243$, while baking $\varepsilon=0.15$ \texttt{REM} into weights increases KLD ($+0.0048$) and \texttt{AdvAmp} ($243.88 \to 255.70$).
+  \item \textbf{Triton W4A16 Kernel Throughput and Parity:} The fused Triton W4A16 GEMV kernel achieves $6.86\text{ tok/s}$ autoregressive decode ($2.23\times$ over the PyTorch fallback at $3.08\text{ tok/s}$), maintaining $40$-layer \texttt{top1\_match} parity with the PyTorch reference.
+  \item \textbf{Companion Vision Guard ($345\text{ KB}$):} The standalone \texttt{Schmitt-MultiBand} vision guard ($344{,}932\text{ B}$, $86{,}019$ parameters; $\theta_{\mathrm{high}} = 4.2197, \theta_{\mathrm{low}} = 2.3208, \text{dwell}_{\min} = 2$) passes $12/12$ clean OCR ($0/12$ FPR), latches $3/3$ static high-frequency exploits, and cuts chatter $-93.75\%$ ($16 \to 1$ flips), subject to the white-box \texttt{STE+EoT PGD} clean-cone bypass described in Section~\ref{sec:qwen4}.
+  \item \textbf{Real $10\text{ Hz}$ NVML Power Telemetry:} Board-only GPU power telemetry (excluding host CPU, DRAM, NIC, storage, and datacentre PUE) measures $141.311\text{ W}$ average ($147.071\text{ W}$ peak, $11.9918\text{ J/tok}$, $0.08339\text{ tok/J}$) during decode and $144.388\text{ W}$ average ($149.370\text{ W}$ peak, $3.5123\text{ J/tok}$, $0.2847\text{ tok/J}$) across full cold verification.
+\end{enumerate}
+
+\subsection{Zero-Training Unihemispheric Consolidation vs.\ Supervised Replay on \texttt{SiliGoedel-V3.2} (\texttt{siliquant\#181})}
+\label{sec:siligoedel_v33}
+
+On the $8\text{B}$ Lean formal prover, masking $K=1$ LoRA KL+CE supervision strictly to assistant proof tokens and adding \texttt{Schmitt} loop control established the published anchor \texttt{ahrazzle/\allowbreak SiliGoedel-V3.2} (\cite{siligoedelv32hf,siliquantpr180}; held-out Lean~4.36.0 \texttt{Pass@1} $8 \to 19/80$, \texttt{Pass@4} $20 \to 37/80$, $73/320$ verified proofs, $4$ tactic loops, $0$ axiom violations). To test whether post-training sleep consolidation extends that anchor without overwriting breadth, we executed a preregistered four-arm study on an \texttt{NVIDIA A100-SXM4-80GB} (\cite{siliquantpr181}, $\$4.0611$ cloud spend, $12/12$ CI checks green, $12/12$ verification mutants killed, $0$ axiom violations across \texttt{leanchecker --fresh}, cold reload $\Delta_{\max} = 0.0$ across every arm; Table~\ref{tab:siligoedel_v33}).
+
+\begin{table}[t]
+\centering
+\caption{Four-arm held-out Lean~4.36.0 theorem proving ($80$ theorems $\times 4$ samples $= 320$ attempts), rollout diversity, NLL, and $10\text{ Hz}$ A100 NVML telemetry on \texttt{SiliGoedel-V3.2} \cite{siliquantpr181} (\textsc{Partial Hold}: \texttt{ahrazzle/SiliGoedel-V3.2} stays flagship).}
+\label{tab:siligoedel_v33}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{@{}Lrrrrrrrr@{}}
+\toprule
+Arm ($8\text{B}$ Variant) & P@1 & P@4 & Verif & Loops & Schmitt & Uniq/4 (Dup) & Numina & NVML (W, J/t) \\
+\midrule
+\texttt{Arm~0}: \texttt{V3.2} Anchor & $19/80$ & $37/80$ & $73$ & $4$ & $38/7/0$ & $3.825$ ($11$) & $1.0296/0.7538$ & $323.88$, $2.5189$ \\
+\texttt{Arm~1}: \texttt{USWS-MLP} ($0$ steps) & $18/80$ & $\mathbf{41/80}$ & $75$ & $\mathbf{3}$ & $36/6/1$ & $3.813$ ($12$) & $1.0294/0.7541$ & $328.36$, $2.5379$ \\
+\texttt{Arm~2}: \texttt{H\_64 FWHT} ($K=2$) & $26/80$ & $33/80$ & $\mathbf{81}$ & $4$ & $116/22/2$ & $3.475$ ($28$) & $\mathbf{1.0180}/0.7397$ & $328.35$, $3.3389$ \\
+\texttt{Arm~3}: Null ($K=2$, $r=32$) & $\mathbf{27/80}$ & $33/80$ & $\mathbf{81}$ & $\mathbf{3}$ & $91/18/2$ & $3.513$ ($27$) & $1.0184/\mathbf{0.7395}$ & $329.27$, $3.3745$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Zero-Training \texttt{WT-NREM + USWS-MLP} (\texttt{Arm~1}, $0$ gradient steps, $25.3\text{ s}$):} Applying the centred resolvent $A_{\mathrm{new}} = A(\gamma I + (1-\gamma)H_{c,V}(H_{c,V}+\lambda I)^{-1})$ ($a=0.05, \gamma=0.70$) strictly to Hemisphere~B ($64$ \texttt{mlp.down\_proj} residual adapters) lifts \texttt{Pass@4} from $37/80$ ($46.25\%$) to $41/80$ ($51.25\%$, $+4$ net, McNemar $+6/-2, p=0.2891$) and verified proofs $73 \to 75/320$, cuts loops $4 \to 3$, doubles \texttt{VehicleOperators} ($3 \to 6/16$), lifts \texttt{OrthGateWhiteCert} ($6 \to 8/16$), and incurs zero forgetting on \texttt{IncentreCWCBridge} ($10/16$). Its single lost anchor theorem (\texttt{621d8559ab99b99d}) reflects a \texttt{Schmitt} rewrite-line intervention ($1$ FP).
+  \item \textbf{Unihemispheric Ordering and Exact Spectral Geometry:} Held-out validation loss obeys the strict causal ordering \texttt{USWS-MLP} ($0.679859$, $\Delta = -0.000520$) $<$ \texttt{Bilateral} ($0.680017$) $<$ \texttt{V3.2} ($0.680379$) $<$ \texttt{RandSpecNull} ($0.680392$, $+0.000013$) $<$ \texttt{USWS-Attn} ($0.680565$, $+0.000186$): smoothing associative MLP projections while leaving attention and routing sharp beats bilateral smoothing, whereas smoothing attention degrades validation loss. Centring $H_{c,V}$ improves validation NLL gain $2.5\times$ over raw $H_V$ ($-0.000520$ vs.\ $-0.000209$ best raw), while \texttt{RandSpecNull} at matched Frobenius perturbation ($0.145722$) incurs $187.4\times$ higher calibration drift ($0.014802$ vs.\ $0.000079$, variational residual $1.62\times 10^{-15}$, AM--GM ratio $0.999998$). Inside \texttt{Arm~2} (\texttt{max\_dc\_res} $\le 5.20\times 10^{-18}$, $r=32$ fold error $3.725\times 10^{-9}$), \texttt{WT-NREM} likewise cuts drift $223\times$ (\texttt{NREM-1}, $\alpha=0.02, \gamma=0.85$) and $166\times$ (\texttt{NREM-2}, $\alpha=0.05, \gamma=0.75$, where identity $\gamma=1$ was selected after non-trivial sweeps raised validation NLL slightly), edging \texttt{Arm~3} on validation NLL ($0.662117$ vs.\ $0.662656$).
+  \item \textbf{Strict-Subset Breadth-vs.-Sharpness Separation ($p = 0.0078125$) and Honest Hold:} Supervised $K=2$ replay over $189$ chunks (\texttt{Arms~2} and \texttt{3}) lifts greedy \texttt{Pass@1} ($19 \to 26\text{--}27/80$), verified attempts ($73 \to 81/320$), \texttt{p6} ($2 \to 4/6$), Pure-\texttt{Init} masked NLL ($0.3528 \to 0.3310\text{--}0.3314$), and \texttt{SWAYaRNQKNormCert} \texttt{Pass@1} ($3 \to 13/16$), while cutting statement-tamper errors ($145 \to 86\text{--}93$). Yet both replay arms collapse into strict subsets of \texttt{Arm~1} on \texttt{Pass@4}: \texttt{Arm~2} $\subset$ \texttt{Arm~1} ($+8/-0$, exact two-sided McNemar $p=0.0078125$) and \texttt{Arm~3} $\subset$ \texttt{Arm~1} ($+8/-0, p=0.0078125$). They double duplicate theorems ($11 \to 27\text{--}28$, unique texts per $4$ dropping $3.825 \to 3.475\text{--}3.513$), halve \texttt{IncentreCWCBridge} ($10 \to 5\text{--}6/16$), and more than double \texttt{Schmitt} trips ($38 \to 91\text{--}116$, $2$ FPs). Because no single candidate satisfied all preregistered promotion thresholds simultaneously (\texttt{Pass@4} $\ge 41/80$, verified attempts $\ge 80/320$, \texttt{loops} $\le 4$, non-regressing NLL), \texttt{ahrazzle/SiliGoedel-V3.2} stays the released flagship.
+  \item \textbf{Real $10\text{ Hz}$ \texttt{A100-SXM4-80GB} NVML Telemetry:} Under batch-size-$40$ theorem evaluation ($\approx 65.0\text{ GiB}$ peak VRAM), board-only GPU power and energy measured \texttt{Arm~0}: $323.88\text{ W}$ ($2.5189\text{ J/tok}$, $0.3970\text{ tok/J}$, $71.06\text{ Wh}$), \texttt{Arm~1}: $328.36\text{ W}$ ($2.5379\text{ J/tok}$, $0.3940\text{ tok/J}$, $72.17\text{ Wh}$), \texttt{Arm~2}: $328.35\text{ W}$ ($3.3389\text{ J/tok}$, $0.2995\text{ tok/J}$, $71.59\text{ Wh}$), and \texttt{Arm~3}: $329.27\text{ W}$ ($3.3745\text{ J/tok}$, $0.2963\text{ tok/J}$, $71.64\text{ Wh}$), subject to the hardware disclaimer: \emph{Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).}
+\end{enumerate}
+
+\subsection{Macroscopic Wilkinson-Tube Validation on \texttt{SiliGoedel-V3.2} and \texttt{Qwen4-35B-A3B} (\texttt{siliquant\#182})}
+\label{sec:tubeguard}
+
+To test the five falsifiable predictions of Section~\ref{sec:wilkinson_tube} (\texttt{H1}--\texttt{H5}) directly on live dense and MoE transformers, we ran two preregistered GPU studies (\cite{siliquantpr182,transversepr16}, $\approx\$1.57$ total HF Cloud spend, $14/14 + 9/9 = 23/23$ CI checks green, $10/10$ verification mutants killed): Study~1A on $8\text{B}$ \texttt{ahrazzle/SiliGoedel-V3.2} ($2.125\text{ bpw}$) and \texttt{Goedel-Prover-V2-8B} (\texttt{a100-large}, $6\text{m}\,9\text{s}$, $\approx\$0.26$), and Study~1B on $35\text{B}$ sparse-MoE \texttt{Qwen/Qwen4-35B-A3B} ($40$ layers $\times 256$ experts top-$8$, $327{,}680$ routing events across $8{,}192$ tokens, \texttt{h200}, $10\text{m}\,20\text{s}$, $\approx\$0.86$, $70.573\text{ GiB}$ peak Torch VRAM; Table~\ref{tab:tubeguard}).
+
+\begin{table}[t]
+\centering
+\caption{Live Wilkinson-tube hypothesis tests (\texttt{H1}--\texttt{H5}) across $8\text{B}$ \texttt{SiliGoedel-V3.2} / \texttt{Goedel-Prover-V2-8B} and $35\text{B}$ \texttt{Qwen4-35B-A3B} \cite{siliquantpr182,transversepr16}.}
+\label{tab:tubeguard}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}P{2.45cm}P{1.75cm}LL@{}}
+\toprule
+Hypothesis & Verdict & Key Live Measurements & Structural Scope \\
+\midrule
+\texttt{H1}: Isotropic $a_\ell^*$ & \textsc{Falsified} (global); \textsc{Supported} ($a=0$ L0) & L0 $\kappa=8.12\times 10^{20}$ fails FP64/32 ($a_0^*=0.0824$, $-12.1\%$ vs $0.15$); $16$-layer hMSE $3.15\times 10^{-6}$ vs $0.01$ ($2.77\times 10^{-6}$) & Cliff-only $a_0^*$ prevents Cholesky crash; global isotropic over-damps well-conditioned layers \\
+\texttt{H2}: Output \texttt{TubeGuard} & \textsc{Supported} ($8\text{B}$ \& $35\text{B}$) & \texttt{V3.2} AUROC $0.9214$, \texttt{TG-10\%} $58.11\%$ ($+48.03\text{ pp}$ vs rand $p=1.21\times 10^{-65}$), $19.9\times$ $64$-tok survival; $35\text{B}$ $0.902$--$0.945$ & $\Delta_{\mathrm{logit}}/\rho_{\mathrm{quant}}$ governs output-head flip survival across dense and MoE \\
+\texttt{H3}: MoE Router Cliff & \textsc{Partial} & $1.70\times$--$2.07\times$ L2 jump ($3.90\times$ $3+$ swaps, Holm $p=0.0025$); FP16 routers cut flips $14.0$--$18.7\text{ pp}$ & $78\%$--$81\%$ router flips come from upstream $\delta h$, capping $5\%$ local router escalation \\
+\texttt{H4}: \texttt{MC-FWHT} \texttt{NVFP4} & \textsc{Partial} ($8\text{B}$); \textsc{Supported} ($35\text{B}$) & $8\text{B}$ weight MSE $-6.23\%$ ($-23.2\%$ top $|\mu_b|$); $35\text{B}$ PPL $2.9224\to 2.8842$ vs BF16 $2.8809$ ($-92.0\%$ loss) & Removes DC Walsh re-spike ($+1.67\%$ un-centred); stabilises upstream $\delta h$ \\
+\texttt{H5}: False-Safe Blindspot & \textsc{Supported} (rate bounded) & Dense $8\text{B}$ $0.48\%$ ($3/623$, $0/2{,}460$ $>5.625$); $4$-bit MoE $0.00\%$--$0.42\% \to 3$-bit $1.30\%$--$1.34\%$ & Upstream $3$-bit router collapse triples hidden false-safe output flips \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{\texttt{H1} Layer-0 Hessian Cliff vs.\ Global Over-Damping:} Auditing $64$ layers of $8\text{B}$ \texttt{Goedel-Prover-V2-8B} reveals a literal binary64/FP32 Cholesky failure at $a=0$ in Layer~0 ($\kappa = 8.122\times 10^{20}$, $1/64$ layers), where the Wilkinson-tube shift $a_0^* = 0.0824$ prevents the crash and cuts Hessian-weighted MSE (hMSE) by $-12.1\%$ relative to fixed $a=0.15$. Across $16$ 3-bit LDL-quantised layers, however, globally applying isotropic $a_\ell^*$ cuts Frobenius MSE ($-41\%$) while over-damping hMSE ($3.1509\times 10^{-6}$ vs.\ $3.0545\times 10^{-6}$ at $a=0.15$, Holm $p=0.0802$; fixed $a=0.01$ wins $16/16$ layers at $2.7723\times 10^{-6}$), falsifying global isotropic $a_\ell^*$ in favour of cliff-selective or anisotropic damping.
+  \item \textbf{\texttt{H2} Live Output Margin Escalation (\texttt{TubeGuard}):} On live $2.125\text{ bpw}$ \texttt{ahrazzle/\allowbreak SiliGoedel-\allowbreak V3.2} ($8{,}192$ Lean~4 tokens, $7.61\%$ flip rate), inference-observable margin achieves $\text{AUROC} = 0.9214$ ($[0.9137, 0.9292]$ vs.\ entropy $0.8597$). Escalating only the bottom $10\%$ of logit margins captures $58.11\%$ of flips ($+48.03\text{ pp}$ vs.\ $5$-seed random-$10\%$, Holm $p=1.21\times 10^{-65}$; $+21.03\text{ pp}$ vs.\ entropy-$10\%$, Holm $p=4.13\times 10^{-14}$) and increases $64$-token trajectory survival $19.9\times$ ($0.63\% \to 12.59\%$); recomputing only the FP16 \texttt{lm\_head} fixes $31.8\%$ of caught flips ($60.0\%$ at $1\%$ budget). Across dense \texttt{NVFP4} arms, AUROC reaches $0.9414\text{--}0.9459$ ($+56.65\text{--}59.83\text{ pp}$ vs.\ random); across all eight \texttt{Qwen4-35B-A3B} MoE arms, output \texttt{TubeGuard} holds at $\text{AUROC} = 0.9018\text{--}0.9450$.
+  \item \textbf{\texttt{H3} \& \texttt{H4} Sparse-MoE Router Cliff and $92.0\%$ \texttt{NVFP4} PPL Recovery:} Across $327{,}680$ \texttt{Qwen4-35B-A3B} routing events, router flips induce norm-stratified L2 jumps of $1.70\times\text{--}2.07\times$ pooled (up to $3.90\times$ on $3+$ swaps; $9/9$ strata $> 1.0$, $2{,}000$-permutation Holm $p=0.0025$). Keeping routers in FP16 ($41.94\text{ MB} = 0.06\%$ of weights) cuts flips by $14.0\text{--}18.7\text{ pp}$, yet $54.5\%\text{--}76.9\%$ of tokens still experience a flip under exact FP16 routers because $78\%\text{--}81\%$ of router flips originate in upstream hidden-state drift $\delta h$, capping local router AUROC ($0.66\text{--}0.68$) and $5\%$ local router escalation ($70.19\% \to 69.32\%$ vs.\ $69.57\%$ random-$5\%$). Mean-centred \texttt{FWHT} (\texttt{nvfp4\_mcfwht}) removes that upstream bottleneck: on $8\text{B}$ it lowers weight MSE $-6.23\%$ ($-23.2\%$ in the top $|\mu_b|$ decile, whereas un-centred \texttt{FWHT} worsens MSE $+1.67\%$ via Walsh-DC re-spiking), and on $35\text{B}$ MoE it recovers $92.0\%$ of BF16-to-\texttt{NVFP4} perplexity loss ($2.9224 \to 2.8842$ vs.\ BF16 $2.8809$), cutting router ($70.19\% \to 68.49\%$) and output flips ($6.82\% \to 6.20\%$).
+  \item \textbf{\texttt{H5} Upstream False-Safe Boundary and Real $10\text{ Hz}$ NVML Telemetry:} Output false-safe flips above median margin occur on $3/623$ ($0.48\%$, $[0.16\%, 1.41\%]$; $0/2{,}460$ above margin $5.625$) on dense $8\text{B}$ and $0.00\%\text{--}0.42\%$ on $4$-bit \texttt{Qwen4}, but triple to $1.30\%\text{--}1.34\%$ ($2.8\times$ dense $8\text{B}$) at $3$-bit (\texttt{int3\_g64}, $77\%\text{--}95\%$ router flips). Board-only $10\text{ Hz}$ NVML measured on \texttt{NVIDIA A100-SXM4-80GB} ($3{,}153{,}920$ tokens): $155.056\text{ W}$ avg ($379.916\text{ W}$ peak, $15.1995\text{ Wh}$, $0.017349\text{ J/tok}$, $57.6393\text{ tok/J}$), and on \texttt{NVIDIA H200} ($155{,}648$ tokens): $127.873\text{ W}$ avg ($207.273\text{ W}$ peak, $21.9285\text{ Wh}$, $0.507187\text{ J/tok}$, $1.9717\text{ tok/J}$). \emph{Board-level GPU power sampled via NVML at $10\text{ Hz}$ (trapezoidal integration over wall time); excludes host CPU, DRAM, NIC, storage, and datacentre PUE overhead, and energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).}
+  \item \textbf{Blackwell \texttt{sm\_120a} Native \texttt{NVFP4} + \texttt{MC-FWHT} Kernels and Compiler \texttt{SASS/FMA} Audit (\texttt{silikernels\#32}):} Profiling custom kernels on an \texttt{NVIDIA RTX PRO 4500 Blackwell Server Edition} (\texttt{sm\_120a}, $82$ SMs, $32{,}623\text{ MiB}$ GDDR7 ECC, $\$0.85$ spend, \cite{silikernelspr32}, $25/25$ CI green) grounds both hardware cost and arithmetic boundaries in silicon. Native \texttt{F2FP.\allowbreak SATFINITE.\allowbreak E2M1.\allowbreak F32.\allowbreak PACK\_AB\_MERGE\_C} and \texttt{F2FP.\allowbreak F16.\allowbreak E2M1.\allowbreak UNPACK\_B} execute with zero register spills across all $11$ \texttt{ncu}-profiled kernels (\texttt{LDL=0, STL=0}) and $0\text{ B}$ static shared memory at $92.7\%\text{--}93.4\%$ DRAM SOL ($83.5\%\text{--}85.0\%$ occupancy, $17\text{--}18$ registers). Across $8{,}192\times 4{,}096$ transforms at $165.0\text{ W}$ steady-state NVML ($553$ samples at $10.000\text{ Hz}$, $137.07\text{ W}$ avg / $168.76\text{ W}$ peak / $2.1047\text{ Wh}$, board-level total rail draw rather than isolated on-die energy), un-centred \texttt{FWHT\_16} adds $+0.26\%$ energy ($0.2052\text{ ms}$ vs.\ plain $0.2047\text{ ms}$, $4.122\text{ }\mu\text{J/tok}$), fused \texttt{MC-FWHT\_16} adds $+6.03\%$ energy ($0.2169\text{ ms}$), and fused \texttt{MC-FWHT\_64} cuts overhead to $+4.83\%$ energy ($0.2145\text{ ms}$, $+4.81\%$ latency) while contracting realistic multi-outlier $\Phi_{16}$ ($2.480 \to 1.793$), cutting logit relative-$L_2$ $-11.1\%$ ($0.1176$), and reducing argmax flips $-8.4\%$ ($717 \to 657$). Where an un-centred transform on a zero-DC $1$-sparse attention sink contracts $\Phi_{16}$ ($3.967 \to 1.262$) yet loses on reconstruction error ($0.1134$ vs.\ $0.0922$) and flips ($861$ vs.\ $734$) because E2M1's logarithmic grid snaps a lone spike onto $6.0\cdot s$ while spreading all $16$ entries into its coarsest $[4,6]$ interval ($33\%$ gap), mean-centring eliminates $100\%$ of DC-cliff failures ($0/3{,}000$ across FP32, FP16, BF16, and \texttt{NVFP4} vs.\ $1{,}400/3{,}000/3{,}000/2{,}937$ un-centred). Finally, a $12{,}000$-case \texttt{sm\_120a} compiler audit yields $0/12{,}000$ sign disagreements under strict no-FMA \texttt{-O0}, whereas default \texttt{-O3 -fmad=true} (\texttt{FMUL+FFMA} / \texttt{DMUL+DFMA}) introduces $4{,}435/12{,}000$ divergences, triggers $90.25\%$ FP32 ($1{,}805/2{,}000$) and $86.25\%$ FP64 ($1{,}725/2{,}000$) antisymmetry violations, and amplifies \texttt{dot\_margin\_fp32} errors $3.65\times$ ($188 \to 687$).
+  \item \textbf{Fused \texttt{sm\_120a} \texttt{TubeGuard}, \texttt{Joint1b}$\times$\texttt{4/6} Braiding, and Dekker Determinants (\texttt{silikernels\#33,\#34}; \texttt{siliquant\#183}):} Extending the silicon kernels on \texttt{RTX PRO 4500} (\cite{silikernelspr33}: $\$0.9278$; \cite{silikernelspr34}: $\$0.7969$, $25/25$ CI green, $142.63\text{ W}$ avg / $168.60\text{ W}$ peak / $2.0109\text{ Wh}$ board rail draw) and three-pool disaggregation modelling (\cite{siliquantpr183}: $12/12$ CI green) closes four bottlenecks simultaneously:
+  \begin{enumerate}[leftmargin=1.3em]
+    \item \emph{Fused Margin Kernel:} Over $V=151{,}936, B=128$ ($0/192$ mismatches), \texttt{k\_tubeguard\_\allowbreak top2\_margin} runs in $106.77\,\mu\text{s}$ ($0.8341\,\mu\text{s/tok}$, $+2.72\%$ vs.\ \texttt{argmax}, $1.91\times$ faster and $-45.8\%$ energy vs.\ two-pass $248.84 \to 134.84\,\mu\text{J/tok}$, $86.79\%$ DRAM SOL, $0/0$ spills), with split-vocabulary \texttt{B=1} FP16 decode in $7.55\,\mu\text{s}$ ($2.61\times$); adaptive crest-gated \texttt{k\_adaptive\_\allowbreak mcfwht\_nvfp4} ($0.0625\text{ bpw}$ ballot bit) sustains $746.0\text{ GB/s}$ ($93.75\%$ SOL, $0/0$ spills, $+0.32\%$ latency vs.\ \texttt{mcfwht16}) while bypassing $100\%$ of $1$-sparse attention sinks ($-18.2\%$ $L_2$).
+    \item \emph{Super-Multiplicative \texttt{Joint1b}$\times$\texttt{4/6} Synergy:} Pairing adaptive $1$-bit exact-loss dual-basis gating with $4/6$ micro-block scale selection ($5.5625\text{ bpw}$, \texttt{fp16}-$\mu$ matching \texttt{fp32}-$\mu$ on $8/8$ regimes) achieves super-multiplicative synergy ($\rho < 1$ on $7/9$ regimes: Gaussian $0.9975$, Laplace $0.9793$, Student-$t_3$ $0.9853$, Holm $p=0.01280$), fixes $+16.8\%$ un-gated \texttt{MC-FWHT} degradation on $1$-sparse sinks ($0.0690 \to 0.0658$, $-4.6\%$), separates Walsh equal-multiset traps ($11.3\times$ vs.\ crest-blind gate; $8.27\times$ SSE on canonical two-block traps), and executes in silicon via \texttt{k\_joint1b\_\allowbreak mcfwht\_46} ($9/9$ wins, $0.2579\text{ ms}$, $610.98\text{ GB/s}$, $90.64\%$ SOL, $0/0$ spills, $5.195\,\mu\text{J/tok}$ at $165.01\text{ W}$).
+    \item \emph{Three-Pool Serving and Obstruction Boundaries:} On $12$-GPU \texttt{Qwen4-35B-A3B} disaggregation (\texttt{P\_FP8}, \texttt{D\_NVFP4}, \texttt{E\_TubeEsc}), a $(2,8,2)$ pool reaches $14{,}788.2\text{ tok/s}$ ($1.3947\times$ over uniform FP8 dynamic pooling $10{,}603.1\text{ tok/s}$, $2.317\times$ over static FP8) at $p_{\mathrm{esc}}=0.10$ with $9.575\times$ $64$-token survival over random escalation, bounded cleanly by escalation crossover ($p_{\mathrm{esc}} \ge 0.20$ drops to $1.078\times\text{--}0.756\times$, fluid threshold $p^*_{1.35\times}=0.205$), bursty weight-asymmetry phase shifts ($1.0196\times$), and prefill/bandwidth/KV-sync Amdahl walls ($0.9977\times\text{--}1.339\times$).
+    \item \emph{Equivariant Two-Tier Dekker \texttt{det2x2}:} Across $1\text{M}$ FP32 + $1\text{M}$ FP64 determinant pairs, Kahan FMA stops sign flips yet violates antisymmetry on $9.17\%$ ($91{,}703$) FP32 and $9.15\%$ ($91{,}494$) FP64 inputs, whereas \texttt{k\_det2x2\_\allowbreak dekker\_twotier} ($\gamma_{\mathrm{fp32}}=2^{-21}$, $\gamma_{\mathrm{fp64}}=2^{-50}$) achieves $0/1{,}000{,}000$ flips and $0/1{,}000{,}000$ antisymmetry violations in both precisions at $+0.01\%$ FP32 ($0.02665\text{ ns/det}$, $750.49\text{ GB/s}$, $94.06\%$ SOL) and $+0.02\%$ FP64 ($0.05327\text{ ns/det}$, $94.22\%$ SOL, $0/0$ spills, vs.\ $+8.52\%$ always-Dekker).
+  \end{enumerate}
+\end{enumerate}
+
+\subsection{End-to-End Lean~4 Escalation and \texttt{H6} Shift (\texttt{siliquant\#184})}
+\label{sec:tubeguard_e2e}
+
+To verify whether output margin escalation restores real multi-step theorem proving rather than single-token proxy scores, and to measure directly whether sleep consolidation (\texttt{V3.2} $\to$ \texttt{V3.3}) widens $\tilde{\Delta}_{\mathrm{logit}}/\|\delta z\|_2$, we ran an end-to-end greedy \texttt{Pass@1} evaluation on $80$ held-out \texttt{Lean~4.36.0} theorems (\texttt{leanchecker --fresh []}, $0$ axiom violations, $0$ BF16 peeking) over $2.5299\text{ bpw}$ \texttt{ahrazzle/\allowbreak SiliGoedel-\allowbreak V3.2} (\cite{siliquantpr184}, $\$3.20$ HF \texttt{a100-large}, $14/14$ CI green, $12/12$ mutants killed, Table~\ref{tab:tubeguard_e2e}). Because staying on an autoregressive trajectory narrows logit margins relative to collapsed loops (static dev $\tau=3.125$ overshot to $\approx 35.2\%$ escalation), both \texttt{TubeGuard} and \texttt{Entropy} share an identical strictly causal sliding controller (\texttt{Causal\allowbreak Budget\allowbreak Controller}, $W=2{,}048$).
+
+\begin{table}[t]
+\centering
+\caption{Live end-to-end \texttt{Lean~4.36.0} greedy \texttt{Pass@1} ($80$ theorems), escalation budget, flip precision, and $10\text{ Hz}$ A100 NVML telemetry on $2.5299\text{ bpw}$ \texttt{SiliGoedel-V3.2} \cite{siliquantpr184} (\textsc{Supported}: \texttt{TubeGuard-10\%} recovers $60.87\%$ of the BF16--Quant gap).}
+\label{tab:tubeguard_e2e}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}Lrrrrrrr@{}}
+\toprule
+Arm ($80$ Held-Out Theorems) & Pass@1 & Gap Recov. & Esc.\ Rate & Flip Prec. & Tok/s & NVML (W / J/tok) & Energy (Wh) \\
+\midrule
+\texttt{Arm\_A\_BF16} (Teacher) & $\mathbf{26/80}$ ($32.50\%$) & --- & $0.00\%$ & --- & $109.3$ & $328.3 / 3.003$ & $19.075$ \\
+\texttt{Arm\_B\_Quant} ($2.53\text{ bpw}$) & $3/80$ ($3.75\%$) & $0.00\%$ & $0.00\%$ & --- & $125.2$ & $324.2 / 2.589$ & $18.591$ \\
+\textbf{\texttt{Arm\_C\_TubeGuard10}} & $\mathbf{17/80}$ ($21.25\%$) & $\mathbf{60.87\%}$ & $9.74\%$ & $\mathbf{35.01\%}$ & $24.6$ & $279.5 / 11.348$ & $69.343$ \\
+\texttt{Arm\_C2\_TubeGuard5} & $14/80$ ($17.50\%$) & $47.83\%$ & $\mathbf{4.87\%}$ & $32.93\%$ & --- & --- & --- \\
+\texttt{Arm\_D\_Random10} & $7/80$ ($8.75\%$) & $17.39\%$ & $9.43\%$ & $1.73\%$ & --- & --- & --- \\
+\texttt{Arm\_E\_Entropy10} & $14/80$ ($17.50\%$) & $47.83\%$ & $9.82\%$ & $32.79\%$ & --- & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Live \texttt{Pass@1} Gap Recovery ($60.87\%$) and Half-Budget Parity:} Quantising \texttt{V3.2} to $2.5299\text{ bpw}$ collapses \texttt{Pass@1} from $26/80$ to $3/80$ ($-88.5\%$, McNemar $p=5.65\times 10^{-6}$, Holm $p=4.52\times 10^{-5}$). \texttt{TubeGuard-10\%} restores $14$ of the $23$ lost theorems ($17/80$, $60.87\%$ recovery $\ge 60\%$ gate) at $9.74\%$ escalation ($2{,}142/21{,}997$ tokens) and $35.01\%$ flip precision ($750/2{,}142$, $20.2\times$ over \texttt{Random-10\%}'s $1.73\%$), beating \texttt{Quant} ($16/2$, $p=0.00131$, $8$-test Holm $p=0.00919$) and \texttt{Random-10\%} ($15/5$, $p=0.04139$, Holm $p=0.1656$; vs.\ \texttt{Entropy-10\%} $5/2$, $p=0.4531$). \texttt{TubeGuard-5\%} ($14/80$, $47.83\%$ recovery at $4.87\%$ escalation, beating \texttt{Quant} $12/1$, Holm $p=0.0205$) matches \texttt{Entropy-10\%} at half the escalation budget, while \texttt{Entropy-10\%} misses the $60\%$ gate and fails to separate from \texttt{Random-10\%} at $p < 0.05$ ($p=0.1185$). Two honest boundaries remain: \texttt{OrthGate\allowbreak WhiteCert} ($\text{BF16}=4/16$) recovered $0/16$ across every escalator, and the serial $bs=1$ Python verification harness ($24.6\text{ tok/s}$, $11.348\text{ J/tok}$) requires fused low-bit GEMV plus batched Tier-2 escalation to match BF16 throughput and energy (\emph{Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).}).
+  \item \textbf{Direct \texttt{H6} Sleep-Consolidation Margin-Shift Test (\textsc{Supported}):} Comparing \texttt{V3.2} vs.\ \texttt{Arm~1} (\texttt{WT-NREM + USWS-MLP}, $64/64$ \texttt{mlp.down\_proj.weight} adapters) across $80$ theorems ($4{,}208$ tokens) confirms positive normalised margin widening $\Delta(\tilde{\Delta}_{\mathrm{logit}}/\|\delta z\|_2) = +0.000030$ ($[+8\times 10^{-6}, +5.1\times 10^{-5}]$, theorem Wilcoxon $p=0.01736$; token-level $+0.000024$, $p=1.35\times 10^{-6}$), raw margin $+0.007907$ ($p=0.00643$), and NLL improvement $-0.001277$ ($p=0.000217$). Honestly inspecting the mechanism shows that the $+0.15\%$ relative gain appears across all five Lean modules yet is driven by numerator sharpening and concentrates on hard unsolved theorems ($N=37$, $p=0.000529$) rather than already-mastered theorems ($N=35$, $p=0.827$), while aggregate top-$1$ flip rates remain invariant ($3.40\% \to 3.54\%$, $p=0.205$).
+  \item \textbf{Zero-Float $24\text{ B}$ Persistent Budget Controller (\texttt{hone\#22}) and \texttt{sm\_120a} Dual-Projection Decode (\texttt{silikernels\#35}):} Two follow-on PRs resolve both controller state and $bs=1$ decode throughput bottlenecks exposed above:
+  \begin{enumerate}[leftmargin=1.3em]
+    \item \emph{24-Byte Controller:} Replacing the $W=2{,}048$ ring buffer ($8{,}192\text{ B}$, $16{,}384\text{ B}$ sorted) with three signed \texttt{Q32.32} registers (\cite{honepr22}: \texttt{tau\_q32}, \texttt{debt\_q32}, \texttt{drift\_q32}, decoupled anti-windup, $341.33\times$ smaller state, $6.791\text{ ns/tok} = 147.253\text{ M tok/s}$, $24.93\times$ faster than C11 sorted \texttt{W=2048}) is verified across $40$ pure-\texttt{Init} Lean~4.36.0 theorems ($7$ \texttt{[]}, $33$ \texttt{[propext]}, exact \texttt{c11\_neg\_\allowbreak fshr\_exact}, sharp \texttt{unconditional\_\allowbreak adversarial\_\allowbreak budget\_bound} $216/216$ and $116/116$, plus \texttt{step\_jump\_\allowbreak single\_step\_\allowbreak growth\_obstruction}), beating \texttt{W=2048} tracking error on $6/6$ shift regimes and lifting \texttt{bursty\_\allowbreak phase\_shift} recall $+2.23\text{ pp}$ and precision $+1.83\text{ pp}$ at $p^*=10\%$.
+    \item \emph{Dual-Projection Decode Closing the $bs=1$ Caveat:} Exploiting Walsh symmetry $H_{16}^\top = H_{16}$ via $(\mu\mathbf{1} + \tilde{H}_{16}\hat{z})^\top x = \mu(\mathbf{1}^\top x) + \hat{z}^\top(\tilde{H}_{16}x)$ (\cite{silikernelspr35}, $20$ pure-\texttt{Init} Lean~4.36.0 theorems: $1$ \texttt{[]}, $19$ \texttt{[propext]}) moves the FWHT butterfly out of the $O(NK)$ inner loop into one $O(BK)$ pre-transform ($2.9\text{--}3.2\,\mu\text{s}$, $0$ inner butterflies, $0/0$ spills, $\le 7.105\times 10^{-15}$ vs.\ exact \texttt{float64} algebraic identity, $\approx 2.2\times 10^{-4}$ inner-$16$ \texttt{HFMA2} floor). On \texttt{RTX PRO 4500 sm\_120a} ($151{,}936\times 4{,}096$, $B=1$, $154.89\text{ W}$ avg / $168.47\text{ W}$ peak / $4.2188\text{ Wh}$ board rail draw), bare \texttt{Joint1b}$\times$\texttt{4/6} GEMV sustains $762.85\text{ GB/s}$ ($95.42\%$ DRAM SOL, $2.8418\times$ latency and $0.3525\times\text{ J/tok}$ vs.\ \texttt{cuBLASLt BF16}); fusing the single-pass \texttt{TubeGuard} LM-head adds only $+2.39\%$ ($2.7755\times$ speedup, $0.3609\times\text{ J/tok}$), lifting a $32$-layer $8\text{B}$ linear-step \texttt{TubeGuard-9.74\%} hybrid decode to $2.2303\times$ throughput ($10.0214\text{ ms/tok}$ vs.\ $22.3509\text{ ms/tok}$) and $0.4642\times$ linear-step energy ($1.6411\text{ J/tok}$ vs.\ $3.5352\text{ J/tok}$). A $B\in\{4,8\}$ sweep marks the sharp hardware dispatch crossover: SIMT \texttt{HFMA2} wins for $B \le 2$ while Tensor-Core MMA is needed for $B \ge 4$ ($0.776\times\text{--}0.895\times$ at $B=4$; $12.9\%$ SOL at $B=8$).
+  \end{enumerate}
+\end{enumerate}
+
+\subsection{Sparse-MoE Stacking and Rank-Deficient \texttt{USWS-MLP} (\texttt{siliquant\#185})}
+\label{sec:moe_stack}
+
+To test whether \texttt{Joint1b}$\times$\texttt{4/6}, \texttt{TubeGuard}, and zero-training \texttt{USWS-MLP} compose constructively on a $35\text{B}$ hybrid sparse MoE (\texttt{Qwen/Qwen4-35B-A3B}, $40$ layers $\times 256$ experts top-$8$, all $40$ routers bit-exact in BF16), we evaluated six arms on an \texttt{NVIDIA H200} (\cite{siliquantpr185}, $\$5.99$ cloud spend, $135.549\text{ W}$ avg / $402.275\text{ W}$ peak / $161.1554\text{ Wh}$ / $1.168543\text{ J/tok}$ board-rail NVML excl.\ host/PUE, $0/3{,}072$ C11/Python mismatches, $24/24$ mutants killed; Table~\ref{tab:moe_stack}).
+
+\begin{table}[t]
+\centering
+\caption{Six-arm $35\text{B}$ sparse-MoE stacking on \texttt{Qwen4-35B-A3B} ($32{,}768$ WT2 tokens; $128$ held-out GSM8K/ARC/MBPP prompts $\times 64$ greedy steps; \cite{siliquantpr185}).}
+\label{tab:moe_stack}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{@{}Lrrrrrrrr@{}}
+\toprule
+Arm ($5.5625\text{ bpw}$ / Ref.) & SQNR & WT2 PPL & \% Recov. & Top-1 & Rtr Flip & Unguard & TG-10\% & AUROC \\
+\midrule
+\texttt{Arm~0}: BF16 Teacher & $\infty$ & $9.2252$ & $100.00\%$ & $100.00\%$ & $0.00\%$ & $100.0\%$ & --- & --- \\
+\texttt{Arm~1}: Plain \texttt{NVFP4} ($4.50$) & $20.480$ & $9.3480$ & $0.00\%$ & $87.90\%$ & $51.05\%$ & $3.91\%$ & $37.50\%$ & $0.9280$ \\
+\texttt{Arm~2}: Adaptive \texttt{4/6} ($4.50$) & $21.224$ & $9.3448$ & $2.61\%$ & $88.25\%$ & $49.55\%$ & $6.25\%$ & $41.41\%$ & $0.9323$ \\
+\texttt{Arm~3}: \texttt{MC-FWHT-16} ($5.50$) & $20.772$ & $9.3148$ & $27.01\%$ & $87.80\%$ & $50.40\%$ & $3.91\%$ & $33.59\%$ & $0.9304$ \\
+\textbf{\texttt{Arm~4}: \texttt{Joint1b}$\times$\texttt{4/6}} & $\mathbf{22.263}$ & $\mathbf{9.3132}$ & $\mathbf{28.36\%}$ & $\mathbf{88.75\%}$ & $\mathbf{47.50\%}$ & $4.69\%$ & $\mathbf{40.62\%}$ & $\mathbf{0.9423}$ \\
+\texttt{Arm~5a}: +\ Full-MoE \texttt{USWS} & --- & $9.1120^*$ & $192.23\%^*$ & $87.26\%$ & $52.46\%$ & $1.56\%$ & $18.75\%$ & $0.9264$ \\
+\texttt{Arm~5b}: +\ Shared \texttt{USWS} & --- & $9.2991$ & $39.79\%$ & $88.84\%$ & $47.53\%$ & $4.69\%$ & $40.62\%$ & $0.9393$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{\texttt{Joint1b}$\times$\texttt{4/6} Dominance ($39/39$ Router Layers) and \texttt{TubeGuard} Survival:} \texttt{Arm~4} ($42.09\%$ raw \texttt{4/6} bypass, $57.91\%$ \texttt{MC-FWHT-16}) beats every single-basis quantiser across SQNR ($22.2630\text{ dB}$), WT2 PPL ($9.3132$, $28.36\%$ recovery), top-$1$ agreement ($88.75\%$), and $40$-layer router stability ($47.50\%$, winning $39/39$ non-zero layers \texttt{L1..L39}). On \texttt{Arm~4}, \texttt{TubeGuard} margin achieves $\text{AUROC} = 0.9423$ ($[0.9349, 0.9497]$ vs.\ entropy $0.9051$, $0.22\%$ false-safe flips above median) and raises $64$-token survival from $4.69\%$ ($6/128$) to $40.62\%$ ($52/128$, $+34.22\text{ pp}$ vs.\ Random-$10\%$ Holm $p=2.35\times 10^{-11}$, $+18.75\text{ pp}$ vs.\ Entropy-$10\%$ Holm $p=1.82\times 10^{-4}$; disjoint \texttt{tau\_cal=0.50} reaches $46.09\%$, and live \texttt{use\_cache=True} decoding reaches $7/16 = 43.75\%$ vs.\ $1/16$ unguarded).
+  \item \textbf{Dense-vs.-Sparse-MoE Rank-Deficiency Boundary (\textsc{Falsified} for MoE \texttt{USWS-MLP}):} Whereas dense $8\text{B}$ \texttt{USWS-MLP} sees full token coverage on $64$ adapters, across $16{,}384$ calibration tokens on $256$-expert \texttt{Qwen4}, $7{,}331/10{,}240$ routed experts ($71.59\%$, median $179$ tokens, $798$ unexcited) receive fewer than $d_{\mathrm{ff}}=512$ tokens. Smoothing those rank-deficient routed Grams (\texttt{Arm~5a}, $18.73\%$ Frobenius perturbation) triggers another PPL-softening mirage ($9.1120 < \text{BF16 } 9.2252$) while degrading top-$1$ ($88.75\% \to 87.26\%$), worsening router flips ($47.50\% \to 52.46\%$), and halving OOD $64$-token survival ($40.62\% \to 18.75\%$). Even restricting \texttt{USWS-MLP} to the $40$ always-active \texttt{shared\_expert.\allowbreak down\_proj} weights (\texttt{Arm~5b}, $0.4093\%$ perturbation) shifts WT2 PPL ($-0.0141$) no further than a norm-matched random orthogonal Haar null (\texttt{Arm~5\_null}, $-0.0154$, PPL $9.2978$), leaving \texttt{Joint1b}$\times$\texttt{4/6} $+$ \texttt{TubeGuard} as the clean two-component MoE production stack.
+\end{enumerate}
+
+\subsection{Token-Local vs.\ Token-Mixing Law (\texttt{siliquant\#186,\#188})}
+\label{sec:selective_gdn}
+
+Stacking $5.5625\text{ bpw}$ \texttt{Joint1b}$\times$\texttt{4/6} across all $400$ linear matrices ($24.33\text{B}$ parameters across $48$ GatedDeltaNet + $16$ full-attention layers) of \texttt{ahrazzle/SiliGoedel-V3.2} ($27\text{B}$ hybrid prover line; \cite{siliquantpr186}, $12/12$ CI green, $0$ axiom violations across $640$ Lean~4.36.0 proofs, \texttt{NVIDIA H200} $1{,}981.91\text{ s}$, $\approx \$2.91$ spend) behaves constructively yet still misses release thresholds (\texttt{Arm~3}: $22.2624\text{ dB}$ SQNR vs.\ $20.4574\text{ dB}$ Plain NVFP4, WT2 $8.5983$ vs.\ $8.6666$, $0$ loops, $19/80 = 65.52\%$ of BF16 $29/80$ vs.\ $16/80$ Stock/Plain). Adding the $24\text{ B}$ \texttt{Hone-X} controller tracks $5\%$ and $10\%$ budgets within $0.056\text{ pp}$, catches $101/111$ teacher-forced flips ($90.99\%$ recall at $6.92\%$ esc, $\text{AUROC} = 0.983967$), stretches greedy agreement $6.82\times$ (\texttt{mean\_first\_diff} $10.44 \to 71.22$ tokens), and restores $23/80$ ($79.31\%$ vs.\ \texttt{Random-10\%} $19/80$), triggering an honest \textsc{No-Publish} ($65.52\% < 85\%$, $79.31\% < 92\%$).
+
+To isolate whether the autoregressive cliff sits strictly in the $48$ GDN layers or across all $208$ token-mixing projections ($144$ GDN + $64$ full-attention), we executed a preregistered $9$-arm study on \texttt{H200} ($\$4.2958$ total spend, $12/12$ CI green, $20/20$ mutants killed, $720$ \texttt{leanchecker --fresh []} proofs, Table~\ref{tab:v33_selective_gdn}; \cite{siliquantpr188,siligoedelv33hf}), complemented by our exported MoE flagship \texttt{ahrazzle/\allowbreak SiliQwen4-\allowbreak 35B-\allowbreak A3B-\allowbreak Joint1b46-\allowbreak NVFP4} (\cite{siliqwen4joint1b46hf}, $\$0.9528$ HF H200, $22.3977\text{ GB}$ vs.\ $64.4245\text{ GB}$ routed experts $= 2.8764\times$, $40/40$ BF16 routers bit-identical, cold WT2 $9.3132$, $16/16$ live \texttt{use\_cache=True} coherent, $287.954\text{ W}$ cold-reload board-rail NVML, subject to the thermal/power variance and Landauer physical-floor caveats below).
+
+\begin{table}[t]
+\centering
+\caption{Nine-arm selective token-mixing precision and zero-BF16 spherical rescue on $27\text{B}$ hybrid \texttt{SiliGoedel-V3.2} ($80$ held-out Lean~4.36.0 proofs; \cite{siliquantpr188}).}
+\label{tab:v33_selective_gdn}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{@{}Lrrrrrrr@{}}
+\toprule
+Arm ($400$ Linear Matrices) & bpw (Comp.) & WT2 PPL & Pass@1 & TAMP / Lps & First Diff & Esc \% & NVML (W / J/tok) \\
+\midrule
+\texttt{Arm~0}: \texttt{V3.2} BF16 Teacher & $16.000$ ($1.000\times$) & $8.4030$ & $\mathbf{29/80}$ ($36.25\%$) & $29 / 1$ & ref & $0.00\%$ & $511.0 / 2.4917$ \\
+\textbf{\texttt{Arm~D}: \texttt{MLP-Only+HoneX 5\%}} & $\mathbf{8.658}$ ($\mathbf{1.848\times}$) & $8.5116^*$ & $\mathbf{27/80}$ ($\mathbf{33.75\%}$) & $\mathbf{29 / 0}$ & $\mathbf{32.81}$ & $4.79\%$ & $343.9 / 4.2356$ \\
+\texttt{Arm~B}: \texttt{MLP-Only} ($208$ BF16) & $8.658$ ($1.848\times$) & $8.5116$ & $23/80$ ($28.75\%$) & $35 / 0$ & $19.77$ & $0.00\%$ & $509.7 / 2.5082$ \\
+\texttt{Arm~S}: Stock \texttt{MLP-Only} & $8.658$ ($1.848\times$) & $8.5394$ & $21/80$ ($26.25\%$) & $31 / 2$ & $13.30$ & $0.00\%$ & $519.8 / 2.6115$ \\
+\texttt{Arm~E}: \texttt{All-400+Spherical 10\%} & $5.563$ ($2.876\times$) & $8.5983^*$ & $21/80$ ($26.25\%$) & $35 / 0$ & $9.79$ & $9.95\%$ & $379.6 / 4.3867$ \\
+\texttt{Arm~D\_alt}: \texttt{MLP+Attn+HoneX 5\%} & $7.938$ ($2.016\times$) & $8.5216^*$ & $20/80$ ($25.00\%$) & $30 / 2$ & $23.73$ & $4.93\%$ & $352.6 / 4.4524$ \\
+\texttt{Arm~C}: \texttt{MLP+Attn} ($144$ GDN BF16) & $7.938$ ($2.016\times$) & $8.5216$ & $19/80$ ($23.75\%$) & $35 / 0$ & $10.16$ & $0.00\%$ & $509.8 / 2.4723$ \\
+\texttt{Arm~A}: \texttt{All-400} ($0$ BF16 lin.) & $5.563$ ($2.876\times$) & $8.5983$ & $19/80$ ($23.75\%$) & $37 / 0$ & $10.44$ & $0.00\%$ & $515.9 / 2.6131$ \\
+\texttt{Arm~E\_null}: \texttt{All-400+OrthNull 10\%} & $5.563$ ($2.876\times$) & $8.5983^*$ & $18/80$ ($22.50\%$) & $40 / 0$ & $9.64$ & $9.92\%$ & $374.9 / 4.2186$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Token-Mixing Boundary and Flagship Release (\textsc{Supported}):} Preserving all $208$ token-mixing projections ($144$ GDN + $64$ attention) in BF16 while compressing all $192$ token-local MLP matrices ($70.34\%$ of linear weights) to \texttt{Joint1b}$\times$\texttt{4/6} ($8.6578\text{ bpw}$, $1.8481\times$ linear compression) and pairing with $5\%$ \texttt{Hone-X 24B} (\texttt{Arm~D}) recovers $27/80$ ($93.1\%$ of BF16 $29/80$, McNemar $p=0.7266$, $0$ loops, $4.79\%$ esc, \texttt{mean\_first\_diff} $= 32.81$). Isolated cold-subprocess verification of \texttt{ahrazzle/\allowbreak SiliGoedel-\allowbreak V3.3-\allowbreak SelectiveGDN-\allowbreak Joint1b46-\allowbreak NVFP4} confirms exact WT2 parity ($8.511642$, $|\Delta|=0.000000$), $15/26$ live Batch-3 theorem parity ($0$ axioms, $134.24\text{ tok/s}$), and $208/208$ bit-exact BF16 hashes ($270.849\text{ W}$ / $1.13953\text{ J/tok}$ board-rail NVML on an uncontrolled cloud H200; orders of magnitude above the $k_B T \ln 2 \approx 2.87\times 10^{-21}\text{ J/bit}$ Landauer physical erasure floor at $300\text{ K}$ due to CMOS capacitance, HBM/SRAM movement, and static leakage, and \emph{energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits)}).
+  \item \textbf{Two Honest Falsifications:} First, the narrow GDN-only hypothesis is \textsc{Falsified}: quantising only the $16$ full-attention layers (\texttt{Arm~C}) pins standalone \texttt{Pass@1} at $19/80$ (vs.\ BF16 $p=0.00635$) and caps \texttt{Hone-X} $5\%$ at $20/80$ (\texttt{Arm~D\_alt}, vs.\ $27/80$ in \texttt{Arm~D}). Second, zero-BF16 $320.25\text{ KiB}$ \texttt{int8} spherical steering (\texttt{Arm~E}) beats matched Haar-random null $18/80$ by $+3$ ($21/80$), yet falls one theorem short of the preregistered $+3$ gate over \texttt{Arm~A} ($19/80$) and is excluded from the public checkpoint.
+\end{enumerate}
+
+\subsection{Full-Regime \texttt{sm\_120a} Map and \texttt{K8V4-FWHT} Law (\texttt{silikernels\#36,\#38})}
+\label{sec:sm120_full_map}
+
+To close the remaining batched Tensor-Core and attention/KV-cache path beyond linear decode, two Blackwell \texttt{sm\_120a} silicon studies cover batched \texttt{HMMA} + GPU-resident \texttt{Hone-X 24B} (\texttt{RTX PRO 4500}, $\$2.5041$ Brev, $25/25$ CI green, $25/25$ pure-\texttt{Init} Lean~4.36.0 theorems; \cite{silikernelspr36}) and asymmetric \texttt{K8V4-FWHT} decode attention braided with \texttt{Joint1b}$\times$\texttt{4/6} (\texttt{RTX PRO 6000}, $188$ SMs, $1{,}597.57\text{ GB/s}$, $\$1.7623$ total, $28/28$ CI green, $34/34$ zero-spill kernels, $3/3$ sanitizers, $27/27$ pure-\texttt{Init} Lean~4.36.0 theorems; \cite{silikernelspr38}, Table~\ref{tab:k8v4_sm120}):
+
+\begin{table}[t]
+\centering
+\caption{Blackwell \texttt{sm\_120a} \texttt{FP64} quality ($9$ cells $\times 128$ heads $=1{,}152$ heads) for asymmetric \texttt{K8V4-FWHT} decode attention vs.\ \texttt{FP8}, \texttt{K4V8}, and \texttt{BF16} \cite{silikernelspr38}.}
+\label{tab:k8v4_sm120}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{@{}Lrrrrrr@{}}
+\toprule
+KV Arm ($D=128$) & B/tok/hd & Macro KL & vs.\ \texttt{K4V8} & Flips (\texttt{/1,152}) & Output MSE & \texttt{V} E2M1 Underflow \\
+\midrule
+\texttt{bf16} & $512\text{ B}$ & $8.14\times 10^{-5}$ & $1{,}901.2\times$ & $10$ ($0.87\%$) & $0.000137$ & $0.00\%$ \\
+\texttt{k8v8\_fp8} (\texttt{FP8 E4M3}) & $264\text{ B}$ & $2.04\times 10^{-3}$ & $75.99\times$ & $40$ ($3.47\%$) & $0.002689$ & $0.00\%$ \\
+\texttt{k4v8\_swapped} (\texttt{FP4} K / \texttt{INT8} V) & $200\text{ B}$ & $1.55\times 10^{-1}$ & $1.00\times$ & $283$ ($24.57\%$) & $0.126155$ & $0.00\%$ \\
+\texttt{k8v4} (\texttt{INT8} K / \texttt{FP4} V) & $200\text{ B}$ & $3.60\times 10^{-3}$ & $43.03\times$ & $56$ ($4.86\%$) & $0.061622$ & $58.14\%$ \\
+\texttt{k8v4\_fwht\_fp8} (rot \texttt{FP8} K) & $200\text{ B}$ & $5.40\times 10^{-3}$ & $28.64\times$ & $58$ ($5.03\%$) & $0.027784$ & $5.98\%$ \\
+\textbf{\texttt{k8v4\_fwht} (rot \texttt{INT8} K / \texttt{FP4} V)} & $\mathbf{200\text{ B}}$ & $\mathbf{1.02\times 10^{-4}}$ & $\mathbf{1{,}511.9\times}$ & $\mathbf{12}$ ($\mathbf{1.04\%}$) & $\mathbf{0.022348}$ & $\mathbf{5.98\%}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Batched Tensor-Core Map and GPU-Resident \texttt{Hone-X 24B} (\texttt{silikernels\#36}):} Lifting dual-projection decode onto \texttt{HMMA.16816} ($B^* = 2$ crossover across all five Llama/Qwen shapes) yields $1.32\times$--$2.40\times$ speedups ($0.42\times$--$0.76\times\text{ J/tok}$) across $B \in \{8,16,32\}$ ($151{,}936\times 4{,}096$: $2.40\times$/$2.12\times$/$1.55\times$; $32$-layer $8\text{B}$ hybrid decode $1.36\times$--$2.05\times$ for $B=1..32$, $157.19\text{ W}$ avg / $4.3897\text{ Wh}$ active NVML), with $0/503{,}808$ mismatches for device-resident $24\text{ B}$ \texttt{Hone-X}. Two honest ceilings appear: fused Top-2 epilogue register pressure ($80 \to 96\text{--}128\text{ regs/thr}$) adds $+7.61\%$--$+54.85\%$ overhead vs.\ bare \texttt{HMMA} (still beating \texttt{cuBLASLt} $1.44\times$--$2.03\times$), and at $B=64$ dual-path \texttt{HMMA} compute saturates below \texttt{cuBLASLt BF16} ($0.65\times$--$0.76\times$), motivating native block-scaled FP4 Tensor Cores.
+  \item \textbf{Softmax-Key Law and \texttt{INT8+FWHT} vs.\ \texttt{FP8+FWHT} Discovery (\texttt{silikernels\#38}):} In attention, softmax applies an exponential Wilkinson-tube cliff to keys while values sit inside a $1$-Lipschitz convex average. At matched $200\text{ B/tok/head}$ ($2.56\times$ vs.\ BF16), in-register $128$-point \texttt{FWHT} + \texttt{INT8} keys + \texttt{FP4 E2M1} values (\texttt{K8V4-FWHT}) cuts macro KL $1{,}511.93\times$ ($0.1547 \to 0.0001023$, $1{,}151/1{,}152$ heads, $p<10^{-300}$), cuts argmax flips $23.58\times$ ($283 \to 12$, $p_{\mathrm{Holm}} = 2.92\times 10^{-77}$), cuts \texttt{E2M1} underflow $9.72\times$ ($58.14\% \to 5.98\%$), and speeds up full braided Llama-3-8B layers $2.35\times$--$2.41\times$ ($B=1$ SIMT) and $2.04\times$--$2.28\times$ ($B=8,16$ \texttt{HMMA}, $0.43$--$0.64$ \texttt{J/tok} ratio, $342.05\text{ W}$ avg NVML + disclaimer), while unrotated \texttt{K8V4} stalls at $5.05\times$ flips ($283 \to 56$) and $B=1, L=8{,}192$ hits a $12.5\text{ MiB}$ kernel-launch floor ($1.200\times$ vs.\ BF16, recovering to $1.923\times$ at $L=32{,}768$). Crucially, \texttt{FWHT} degrades \texttt{FP8 E4M3} keys across $9/9$ cells ($0.068\times$--$0.899\times$, macro KL $0.002036 \to 0.005402$) while \texttt{INT8+FWHT} beats unrotated and rotated \texttt{FP8} by $19.9\times$ and $52.8\times$ KL, because \texttt{E4M3} exponents already isolate sparse channel spikes and lose precision across $3$ mantissa bits when flattened, whereas uniform \texttt{INT8} converts flattened crest factors into $7$-bit mantissa resolution.
+\end{enumerate}
+
+\subsection{Sleep, QRA, and NS5 Ablations (\texttt{transverse-interp\#18})}
+\label{sec:neurips26_ablations}
+
+Positioning our framework against concurrent NeurIPS~2026 sleep, continual-learning, unlearning, and orthogonal-optimiser methods (\cite{lee2026sleep,behrouz2026lms,lu2026muonogd,khan2026durableun,shi2026pion,wang2026muonsilent}) yields three controlled CPU ablations backed by $37$ zero-axiom (\texttt{[]}) pure-\texttt{Init} Lean~4.36.0 theorems ($22/22$ mutants killed, $9/9$ CI green; \cite{transversepr18}, Table~\ref{tab:neurips26_ablations}):
+
+\begin{table}[t]
+\centering
+\caption{Controlled head-to-head ablations against unweighted \texttt{Muon-OGD}, \texttt{INT4}/\texttt{NVFP4} QRA rebound, and small-block BF16 5-step Polar Express ($24$ seeds / $200$ matrices; \cite{transversepr18}).}
+\label{tab:neurips26_ablations}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{@{}P{2.5cm}LLL@{}}
+\toprule
+Ablation Axis & Baseline / Competitor & Operator Cure & Boundary / Caveat \\
+\midrule
+Anisotropic Continual Learning & \texttt{Muon-OGD} ($\langle C_i,\Delta\rangle=0$, dual ascent) & $H$-orth \texttt{REM} + closed-form \texttt{WT}: $26.73\times$--$2{,}584\times$ lower retain loss ($\kappa=10^2..10^4$, $p=1.91\times 10^{-6}$) & Coincides at $\kappa=1$ ($1.11\times 10^{-15}$); diffuse log spectrum bounded near Cauchy--Schwarz ($6.39\times$--$162.2\times$) \\
+\texttt{INT4} / \texttt{NVFP4} Unlearning QRA & \texttt{GradDiff} ($0.0156$ FP32 $\to 0.2896$ \texttt{INT4}, $18.53\times$; $8.33\times$ \texttt{NVFP4}) & \texttt{REM} $46.33\times$ lower ($0.0062$/$0.0000$); \texttt{REM+Pion+FWHT} $\mathrm{FA}=0.0000, \mathrm{RA}=1.0000$ & Shared subspaces ($\cos\theta>0.85$): \texttt{ISO+FWHT} trades FA ($0.254$--$0.488$) for RA vs.\ full erasure ($0.006$ FA, $0.50$ RA) \\
+Small-Block BF16 NS5 ($m=8..128$) & \texttt{Polar Express} BF16 ($19/200$ runaways, $p95=1{,}081.32$, $\max=9.65\times 10^{12}$) & \texttt{fp32\_accum\_ns5}: $0/200$ runaways, $15.03\times$ drift / $1{,}086\times$ $p95$ cut, $0.33\times$--$0.79\times$ CPU time ($m\ge 16$) & Muon NS5 ($0/200$ under Frob norm) still carries $10.79\times$ drift and explodes ($8.10\times 10^8$) at $\sigma_0=1.26 > x_+$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Where \cite{lee2026sleep,behrouz2026lms} rely on black-box multi-pass recurrence or synthetic replay and \cite{lu2026muonogd} projects gradients in unweighted Euclidean geometry, $H$-orthogonal \texttt{REM} and closed-form Woodbury--Tikhonov resolvents ($\text{max\_err} \le 2.35\times 10^{-12}$, zero inner iterations) prevent high-curvature retention blowup across $\kappa \in [10^2, 10^4]$. On \texttt{DurableUn}'s unlearning trilemma \cite{khan2026durableun}, composing \texttt{REM} nullspace erasure with \texttt{Pion}-style right-orthogonal involution ($Q_{\mathrm{iso}} = I - U_f U_f^\top - V_0 V_0^\top + U_f V_0^\top + V_0 U_f^\top$, spectrum preserved to $7.11\times 10^{-15}$) and \texttt{FWHT} crest flattening ($3.774 \to 2.489$) eliminates both \texttt{INT4} and \texttt{NVFP4} recovery ($\mathrm{FA} = 0.0000, \mathrm{RA} = 1.0000$) up to $\cos\theta \le 0.60$. Finally, framing small-block BF16 Newton--Schulz cancellation \cite{wang2026muonsilent} ($>24\times$ step-1 cancellation at $x=1$ and Muon's repelling fixed point $x_+ \in (1.26, 1.27)$) as another Wilkinson-tube defect shows that FP32 polynomial accumulation (\texttt{fp32\_accum\_ns5}) prevents all $19/200$ Polar Express blowups at faster CPU wall-clock time for $m \ge 16$.
+
+\subsection{Transfer, RMSNorm, and Curvature Bounds (\texttt{transverse-interp\#17})}
+\label{sec:geometric_transfer}
+
+Four geometric boundaries across adjacent literature consolidate under the same operator suite ($35/35$ zero-axiom \texttt{[]} pure-\texttt{Init} Lean~4.36.0 theorems, $22/22$ mutants killed, $9/9$ CI green; \cite{transversepr17}):
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Zero-Homogeneous Cayley $SO(d)$ Recurrence:} Unrolling an unanchored $4$-bit residual loop to $T=1{,}024$ explodes radially ($\log_{10}\mathrm{RMS} = 33.94$, cosine $0.517$ vs.\ FP64); \texttt{FERN}'s zero-homogeneous anchor $s_t = x_0 + \|x_0\|_{\mathrm{rms}} W \mathrm{RMSNorm}(h_t)$ (\cite{xu2026fern}, max scale error $1.332\times 10^{-15}$) plus Cayley $SO(d)$ and \texttt{Joint1b}$\times$\texttt{4/6} ($59.15\%$ FWHT gate) bounds norms cleanly ($\log_{10}\mathrm{RMS} = 0.237$, cosine $0.9970$, rel.\ $L_2 = 0.0774$, ortho defect $0.2275$), while $-\ln 2$ dual-bank offset cuts FP64 distant-mass bias $0.1452\to 0.0$ and $4$-bit \texttt{Joint1b} reduces KL $0.000543\to 0.000334$ ($p=3.00\times 10^{-4}$).
+  \item \textbf{Woodbury--Tikhonov and Zero-Pair \texttt{iKey} vs.\ $\lambda=0$ Pseudoinverse Cliffs:} High-rank linear translation via $\lambda=0$ \texttt{pinv} (\cite{balasubramanian2026masterkey}) blows up trailing singular inverses at $k=512$ ($\|R\|_2 = 77.13$, accuracy dropping $-27.70\text{ pp}$ to $71.81\%$). Woodbury--Tikhonov filtering ($99.28\%$, $0.00\text{ pp}$ drop, $\|R\|_2 = 1.246$), zero-pair fourth-moment \texttt{iKey} (\cite{zheng2026ikey}, $99.64\%$ matching supervised Procrustes with zero paired data from a $95.79\%$ $16\text{D}$ core), and braided \texttt{iKey+WT} ($99.41\%$, $0.00\text{ pp}$ drop, cos $0.9597$, $\|R\|_2 = 1.000$) eliminate collapse vs.\ $O(k)$ random null ($0.26\%$, Holm $p=0.00195$).
+  \item \textbf{OLMo-2 Post-MLP RMSNorm Wall Cured:} When a block applies RMSNorm after the MLP write ($y = \mathrm{RMSNorm}(W_{\mathrm{down}} a) + x$), naive ridge regression fails ($R^2 = 0.0296$, logit-flip accuracy $2.21\%$) even though cosine ($0.9955$) and sign match ($97.51\%$) look deceptively high. Pre-inverting the tangent-space Jacobian $J_{\mathrm{RMSNorm}}(u)^+$ lifts $R^2$ to $0.9382$ ($+0.9087$) and flip accuracy to $89.47\%$ ($+87.26\text{ pp}$, spherical chord $R^2=0.9379$, Holm $p=1.22\times 10^{-4}$), while a pure-radial control ($\delta^\star \parallel \hat u$) confirms the proved kernel wall ($R^2 = -0.6015$, flip $0.07\%$).
+  \item \textbf{Dekker/Gram Curvature and Surface-Confounder Bounds:} On $2{,}000$ near-collinear trajectory triples ($\theta \in [10^{-7}, 10^{-4}]$ rad), \texttt{float32} Heron fails $2{,}000/2{,}000$ ($1{,}471$ false zeros, $257$ NaNs) and \texttt{float64} Heron fails $54/500$ at $10^{-7}$, whereas Dekker double-double Gram minors fail $0/2{,}000$ ($\text{max\_rel\_err} = 4.94\times 10^{-10}$, McNemar $(2000,0)$). Auditing \texttt{Reasoning-Flow} (\cite{zhou2026reasoningflow}, $2{,}400$ seqs, $100\%$ \texttt{[k]} prefixes, $51.17\%$ \texttt{[j]} back-refs) with zero neural weights shows pure character-length cadence already produces $+0.5594$ raw $|d_2|$ separation and $+0.5379$ length- and trend-stripped partial $|d_2|$ separation ($1{,}000$-perm $p=9.99\times 10^{-4}$), requiring cadence-deconfounded controls alongside adjacent checkpoint-merging and dynamical-verifier seams (\cite{zhou2026posttrain,zhou2026verifier}).
+\end{enumerate}
+
+\section{Future Directions}
+\label{sec:pending}
+
+Remaining empirical follow-ups fall across the untested comparative operators and the deferred adversarial and prover gates:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Deferred Comparative GPU Controls ($4/7$ Table~\ref{tab:comparative} Operators):} Test chinstrap microsleep cadence $T_* = \sqrt{\beta/\alpha}$, cephalopod layerwise versus coupled resolvent discrepancy $R - S = R H_{\mathrm{off}} S$ across looped transformers, cnidarian neural/MoE bond-Laplacian leverage updates, and closed-loop compute-optimal duty cycles $\eta_* = \min(1, \sqrt{wd/(c\kappa)})$ on live GPUs.
+  \item \textbf{Deferred Security, Tensor-Core Tiling, and Prover Controls:} Execute the four deferred white-box PGD gates on \texttt{Gemma-4-26B-A4B-it}; upgrade batched $B \ge 64$ Tensor-Core decode to native block-scaled FP4 MMA (\texttt{mma.sync.\allowbreak aligned.\allowbreak kind::mxf4nvf4} / \texttt{tcgen05}) alongside a lightweight two-stage Top-2 epilogue to bring fused \texttt{Hone-X} overhead under $4\%$; test post-quantisation masked-proof KL LoRA recovery on all-$400$-quantised provers (\cite{siliquantpr186}); test anisotropic diagonal $D_\ell^*$ \texttt{PC-WSC} and inductive proof barriers (\texttt{OrthGate\allowbreak WhiteCert}); finish the budget-stopped \texttt{Arm6..8} evaluations on \texttt{Goedel-Prover-V2-8B}; and pair zero-training \texttt{WT-NREM + USWS-MLP} with diversity-preserving on-policy replay and relaxed \texttt{rw}-line \texttt{Schmitt} gating on \texttt{SiliGoedel-V3.2}.
+\end{itemize}
+
+\section{Discussion and Limitations}
+
+The $480$-theorem core sleep-consolidation Lean~4 formalisation (\cite{bi0pr4,bi0pr5,continuumpr59}, $300/300$ mutation kills) expands here with $264$ flat-rotation theorems \cite{math0pr102}, $40$ \texttt{HoneX24} persistent-controller theorems \cite{honepr22}, $20 + 25 + 27 = 72$ Blackwell \texttt{sm\_120a} dual-projection, batched Tensor-Core, and softmax-key theorems \cite{silikernelspr35,silikernelspr36,silikernelspr38}, $35$ geometric-transfer and RMSNorm theorems \cite{transversepr17}, and $37$ consolidation, QRA-durability, and Newton--Schulz theorems \cite{transversepr18} ($664$ core+extension theorems across the sleep, silicon, and transfer studies, $928$ including flat rotations). Viewed through Wilkinson-tube geometry (\cite{continuumpr61,transversepr16}), low-bit quantisation inflates $\varepsilon$ by roughly $15$ orders of magnitude, unifying discrete Hessian crashes ($\det H = 0$), MoE router flips ($\Delta_{\mathrm{router}} = 0$), formal-proof divergence ($\Delta_{\mathrm{logit}} = 0$), \texttt{INT4} unlearning recovery \cite{khan2026durableun}, small-block BF16 Newton--Schulz runaways \cite{wang2026muonsilent}, and the token-local vs.\ token-mixing precision law proved across \texttt{SiliGoedel-V3.3} (\cite{siliquantpr186,siliquantpr188,siligoedelv33hf}), \texttt{SiliQwen4-35B-A3B} (\cite{siliquantpr185,siliqwen4joint1b46hf}), and Blackwell \texttt{sm\_120a} \texttt{K8V4-FWHT} (\cite{silikernelspr38}). Multi-layer behaviour still depends on interactions across bases and numerical grids that finite-dimensional lemmas cannot settle alone: hard steps ring until smooth Woodbury--Tikhonov filtering removes the spike; stacking \texttt{WT-NREM} ahead of \texttt{PC-WSC+DRQ} collapses because both apply the same $(H+aI)$ operator; full-MoE \texttt{USWS-MLP} fails on $256$-expert routers where $71.59\%$ of routed Grams are rank-deficient; \texttt{FWHT} helps uniform \texttt{INT8} keys while hurting exponential \texttt{FP8 E4M3} keys; data-free all-$400$ quantisation fails on $27\text{B}$ dense GDN+attention provers until token-mixing layers stay in BF16 ($27/80 = 93.1\%$ retention); and zero-BF16 $320\text{ KiB}$ spherical steering falls one theorem short of release clearance. Keeping every such falsification beside each positive result fixes the exact boundaries where spectral consolidation, causal precision gating, and silicon hardware co-design actually compose.
+
+Across all five architectures ($3\text{B}$ to $35\text{B}$), anti-Hebbian \texttt{REM} hits a sharp overdose cliff ($11.01\times$ to $73.9\times$ KLD) without exception, and sparse MoE routing amplifies tiny BF16 mantissa rounding ($3\times 10^{-8}$ relative Frobenius norm on \texttt{Qwen4}, $1.2\times 10^{-7}$ FP32 inversion error on \texttt{Gemma-4}) into $1.641\%$--$3.83\%$ router flips. Pinning all $40/40$ routers in BF16 and moving \texttt{FWHT} online on activations (\cite{siliquantpr173,siliqwen4v3hf}) removes that fold-back tax because the rotation never passes through a BF16 weight-rounding bottleneck ($0.068006$ disjoint KLD, $9.7502$ PPL, $12/12$ OCR and prompts, $2.23\times$ Triton GEMV).
+
+On \texttt{Goedel-Prover-V2-8B} and its consolidated successor \texttt{SiliGoedel-V3.2}, surrogate metrics diverge sharply from exact Lean~4 verification: $4$-bit \texttt{PC-WSC+DRQ} lifts both \texttt{Pass@1} ($9/80$) and \texttt{Pass@4} ($11/80$), whereas static calibration-orthogonal \texttt{REM} improves perplexity, failure amplification, and loop counts while eroding \texttt{leanchecker}-verified \texttt{Pass@4} ($10 \to 8 \to 6 \to 5/80$), and \texttt{FWHT} cuts KLD while collapsing multi-sample diversity (\texttt{Pass@4} $=$ \texttt{Pass@1} $= 7/80$). At $8\text{B}$ masked LoRA consolidation (\cite{siliquantpr181}), zero-training \texttt{WT-NREM + USWS-MLP} preserves rollout diversity and widens \texttt{Pass@4} ($37 \to 41/80$, zero forgetting on \texttt{IncentreCWCBridge}) while $K=2$ supervised replay sharpens greedy \texttt{Pass@1} ($19 \to 27/80$) at the cost of collapsing strictly inside \texttt{Arm~1} (\texttt{Arm~2,3} $\subset$ \texttt{Arm~1}, $p=0.0078125$) and halving \texttt{IncentreCWCBridge} ($10 \to 5\text{--}6/16$), leaving \texttt{ahrazzle/SiliGoedel-V3.2} as the honest flagship. On $3$-bit \texttt{Gemma-4}, \texttt{WT-NREM} lowers perplexity while more than doubling KL divergence ($+109.13\%$). Likewise, hysteretic Schmitt controllers cut live stalls ($-66.7\%$) and threshold chatter ($-83.3\%$ to $-93.75\%$) at zero clean FPR, yet a spectral-cone monitor cannot catch a white-box \texttt{STE+EoT PGD} attack that stays inside the clean spectral cone ($1/2$ bypass on \texttt{Qwen4}, with \texttt{Gemma-4} PGD gates and four comparative operators left for future GPU runs).
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
