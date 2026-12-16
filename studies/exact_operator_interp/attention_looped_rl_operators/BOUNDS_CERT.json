@@ -1,0 +1,2741 @@
+{
+  "benchmark": {
+    "seed_rows": [
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1043,
+            "population": {
+              "sparse": 46572788,
+              "uniform": 24708
+            },
+            "sparse": 370,
+            "uniform": 493
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1053,
+            "population": {
+              "sparse": 42927095,
+              "uniform": 23760
+            },
+            "sparse": 326,
+            "uniform": 480
+          },
+          "matched": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 1033,
+            "population": {
+              "sparse": 51241158,
+              "uniform": 24518
+            },
+            "sparse": 398,
+            "uniform": 498
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 362,
+            "uniform": 472
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1026,
+            "population": {
+              "sparse": 44953978,
+              "uniform": 24173
+            },
+            "sparse": 336,
+            "uniform": 491
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 366,
+            "uniform": 494
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "25323/16",
+            "walsh": "615/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 2,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 2,
+          "magnitude_hits": 0,
+          "magnitude_mse": "4517/541065216",
+          "merge_mse": 0,
+          "radius_hits": 0
+        },
+        "int4": {
+          "breaks_lost": 6,
+          "hinge_breaks_lost": 6,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 6,
+          "magnitude_mse": "26375/2113536",
+          "merge_mse": 0,
+          "radius_hits": 7
+        },
+        "reset": {
+          "age": 4,
+          "cycle": 16,
+          "n": 5,
+          "path": 13,
+          "star": 7,
+          "tree": 8
+        },
+        "seed": 81001
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1025,
+            "population": {
+              "sparse": 46601006,
+              "uniform": 24061
+            },
+            "sparse": 342,
+            "uniform": 487
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1068,
+            "population": {
+              "sparse": 47316751,
+              "uniform": 23481
+            },
+            "sparse": 365,
+            "uniform": 453
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1033,
+            "population": {
+              "sparse": 47681821,
+              "uniform": 24756
+            },
+            "sparse": 372,
+            "uniform": 465
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 381,
+            "uniform": 459
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 280,
+            "hits": 1009,
+            "population": {
+              "sparse": 44171244,
+              "uniform": 23799
+            },
+            "sparse": 331,
+            "uniform": 437
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 346,
+            "uniform": 453
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "9001/4",
+            "walsh": "291/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 2,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 2,
+          "magnitude_hits": 0,
+          "magnitude_mse": "72295/541065216",
+          "merge_mse": 0,
+          "radius_hits": 0
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 5,
+          "magnitude_mse": "947/44032",
+          "merge_mse": 0,
+          "radius_hits": 7
+        },
+        "reset": {
+          "age": 3,
+          "cycle": 9,
+          "n": 4,
+          "path": 8,
+          "star": 5,
+          "tree": 5
+        },
+        "seed": 81002
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1022,
+            "population": {
+              "sparse": 56654308,
+              "uniform": 23978
+            },
+            "sparse": 426,
+            "uniform": 457
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1067,
+            "population": {
+              "sparse": 45355227,
+              "uniform": 23797
+            },
+            "sparse": 341,
+            "uniform": 480
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1028,
+            "population": {
+              "sparse": 51856166,
+              "uniform": 25091
+            },
+            "sparse": 394,
+            "uniform": 498
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 363,
+            "uniform": 457
+          },
+          "random": {
+            "dmin": 1,
+            "fixed": 280,
+            "hits": 995,
+            "population": {
+              "sparse": 50858914,
+              "uniform": 26009
+            },
+            "sparse": 396,
+            "uniform": 506
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 351,
+            "uniform": 470
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "8727/64",
+            "walsh": "95/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 1,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 2,
+          "magnitude_hits": 0,
+          "magnitude_mse": "453/45088768",
+          "merge_mse": 0,
+          "radius_hits": 1
+        },
+        "int4": {
+          "breaks_lost": 8,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 9,
+          "magnitude_hits": 7,
+          "magnitude_mse": "66293/1056768",
+          "merge_mse": 0,
+          "radius_hits": 7
+        },
+        "reset": {
+          "age": 9,
+          "cycle": 81,
+          "n": 10,
+          "path": 53,
+          "star": 17,
+          "tree": 28
+        },
+        "seed": 81003
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1026,
+            "population": {
+              "sparse": 48920860,
+              "uniform": 24755
+            },
+            "sparse": 380,
+            "uniform": 479
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1080,
+            "population": {
+              "sparse": 46699021,
+              "uniform": 23646
+            },
+            "sparse": 372,
+            "uniform": 482
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1013,
+            "population": {
+              "sparse": 55792871,
+              "uniform": 25051
+            },
+            "sparse": 434,
+            "uniform": 532
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 362,
+            "uniform": 486
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 996,
+            "population": {
+              "sparse": 50539483,
+              "uniform": 26173
+            },
+            "sparse": 377,
+            "uniform": 553
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 360,
+            "uniform": 540
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "143727/64",
+            "walsh": "365/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 5,
+          "hinge_breaks_lost": 1,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "7245/22544384",
+          "labels_lost": 5,
+          "magnitude_hits": 1,
+          "magnitude_mse": "275059/90177536",
+          "merge_mse": 0,
+          "radius_hits": 5
+        },
+        "int4": {
+          "breaks_lost": 8,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 10,
+          "magnitude_hits": 9,
+          "magnitude_mse": "101881/2113536",
+          "merge_mse": 0,
+          "radius_hits": 9
+        },
+        "reset": {
+          "age": 3,
+          "cycle": 9,
+          "n": 4,
+          "path": 8,
+          "star": 5,
+          "tree": 6
+        },
+        "seed": 81004
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1020,
+            "population": {
+              "sparse": 49635248,
+              "uniform": 24503
+            },
+            "sparse": 382,
+            "uniform": 465
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1063,
+            "population": {
+              "sparse": 43800588,
+              "uniform": 23228
+            },
+            "sparse": 337,
+            "uniform": 437
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1026,
+            "population": {
+              "sparse": 54279018,
+              "uniform": 24863
+            },
+            "sparse": 389,
+            "uniform": 509
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 372,
+            "uniform": 423
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1019,
+            "population": {
+              "sparse": 47957311,
+              "uniform": 25971
+            },
+            "sparse": 372,
+            "uniform": 539
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 354,
+            "uniform": 495
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "101535/64",
+            "walsh": "245/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 1,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 1,
+          "magnitude_hits": 0,
+          "magnitude_mse": "271/541065216",
+          "merge_mse": 0,
+          "radius_hits": 0
+        },
+        "int4": {
+          "breaks_lost": 8,
+          "hinge_breaks_lost": 6,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 9,
+          "magnitude_hits": 7,
+          "magnitude_mse": "23603/1056768",
+          "merge_mse": 0,
+          "radius_hits": 8
+        },
+        "reset": {
+          "age": 3,
+          "cycle": 9,
+          "n": 4,
+          "path": 8,
+          "star": 5,
+          "tree": 5
+        },
+        "seed": 81005
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1032,
+            "population": {
+              "sparse": 49402284,
+              "uniform": 24359
+            },
+            "sparse": 369,
+            "uniform": 474
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1058,
+            "population": {
+              "sparse": 54290055,
+              "uniform": 24145
+            },
+            "sparse": 414,
+            "uniform": 456
+          },
+          "matched": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 1035,
+            "population": {
+              "sparse": 54773873,
+              "uniform": 24998
+            },
+            "sparse": 417,
+            "uniform": 486
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 380,
+            "uniform": 450
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 270,
+            "hits": 956,
+            "population": {
+              "sparse": 54779604,
+              "uniform": 26609
+            },
+            "sparse": 398,
+            "uniform": 490
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 365,
+            "uniform": 468
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "2163/16",
+            "walsh": "231/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 4,
+          "hinge_breaks_lost": 1,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "3857/270532608",
+          "labels_lost": 5,
+          "magnitude_hits": 1,
+          "magnitude_mse": "268109/33816576",
+          "merge_mse": 0,
+          "radius_hits": 3
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "715/132096",
+          "labels_lost": 8,
+          "magnitude_hits": 6,
+          "magnitude_mse": "22677/704512",
+          "merge_mse": 0,
+          "radius_hits": 7
+        },
+        "reset": {
+          "age": 5,
+          "cycle": 25,
+          "n": 6,
+          "path": 19,
+          "star": 9,
+          "tree": 14
+        },
+        "seed": 81006
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1034,
+            "population": {
+              "sparse": 49359157,
+              "uniform": 24337
+            },
+            "sparse": 379,
+            "uniform": 464
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1049,
+            "population": {
+              "sparse": 45508155,
+              "uniform": 23485
+            },
+            "sparse": 360,
+            "uniform": 448
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1024,
+            "population": {
+              "sparse": 50922553,
+              "uniform": 25243
+            },
+            "sparse": 371,
+            "uniform": 513
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 368,
+            "uniform": 457
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 280,
+            "hits": 985,
+            "population": {
+              "sparse": 48620684,
+              "uniform": 24979
+            },
+            "sparse": 366,
+            "uniform": 518
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 347,
+            "uniform": 475
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "8727/64",
+            "walsh": "95/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 5,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 5,
+          "magnitude_hits": 1,
+          "magnitude_mse": "1119823/67633152",
+          "merge_mse": 0,
+          "radius_hits": 2
+        },
+        "int4": {
+          "breaks_lost": 8,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 10,
+          "magnitude_hits": 8,
+          "magnitude_mse": "683/4128",
+          "merge_mse": 0,
+          "radius_hits": 8
+        },
+        "reset": {
+          "age": 7,
+          "cycle": 49,
+          "n": 8,
+          "path": 34,
+          "star": 13,
+          "tree": 20
+        },
+        "seed": 81007
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1034,
+            "population": {
+              "sparse": 47407190,
+              "uniform": 24460
+            },
+            "sparse": 375,
+            "uniform": 473
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1058,
+            "population": {
+              "sparse": 50155479,
+              "uniform": 23724
+            },
+            "sparse": 374,
+            "uniform": 479
+          },
+          "matched": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 1026,
+            "population": {
+              "sparse": 52083131,
+              "uniform": 24471
+            },
+            "sparse": 401,
+            "uniform": 476
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 368,
+            "uniform": 465
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 964,
+            "population": {
+              "sparse": 51128652,
+              "uniform": 25597
+            },
+            "sparse": 387,
+            "uniform": 469
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 362,
+            "uniform": 465
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "4191/64",
+            "walsh": "53/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 5,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 6,
+          "magnitude_hits": 3,
+          "magnitude_mse": "1372627/45088768",
+          "merge_mse": 0,
+          "radius_hits": 4
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 4,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 5,
+          "magnitude_mse": "101335/2113536",
+          "merge_mse": 0,
+          "radius_hits": 8
+        },
+        "reset": {
+          "age": 3,
+          "cycle": 9,
+          "n": 4,
+          "path": 8,
+          "star": 5,
+          "tree": 6
+        },
+        "seed": 81008
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1050,
+            "population": {
+              "sparse": 39775472,
+              "uniform": 23937
+            },
+            "sparse": 304,
+            "uniform": 476
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1052,
+            "population": {
+              "sparse": 48433845,
+              "uniform": 23960
+            },
+            "sparse": 374,
+            "uniform": 498
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1021,
+            "population": {
+              "sparse": 52019043,
+              "uniform": 24888
+            },
+            "sparse": 394,
+            "uniform": 518
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 364,
+            "uniform": 482
+          },
+          "random": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 977,
+            "population": {
+              "sparse": 55383958,
+              "uniform": 25743
+            },
+            "sparse": 415,
+            "uniform": 539
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 352,
+            "uniform": 492
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "28303/64",
+            "walsh": "195/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 0,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 0,
+          "magnitude_hits": 0,
+          "magnitude_mse": "0",
+          "merge_mse": 0,
+          "radius_hits": 0
+        },
+        "int4": {
+          "breaks_lost": 6,
+          "hinge_breaks_lost": 3,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 6,
+          "magnitude_hits": 4,
+          "magnitude_mse": "57/11008",
+          "merge_mse": 0,
+          "radius_hits": 3
+        },
+        "reset": {
+          "age": 8,
+          "cycle": 64,
+          "n": 9,
+          "path": 43,
+          "star": 15,
+          "tree": 17
+        },
+        "seed": 81009
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1037,
+            "population": {
+              "sparse": 44583816,
+              "uniform": 24001
+            },
+            "sparse": 345,
+            "uniform": 449
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1050,
+            "population": {
+              "sparse": 47331034,
+              "uniform": 24039
+            },
+            "sparse": 375,
+            "uniform": 479
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1042,
+            "population": {
+              "sparse": 47906881,
+              "uniform": 24521
+            },
+            "sparse": 379,
+            "uniform": 476
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 372,
+            "uniform": 474
+          },
+          "random": {
+            "dmin": 1,
+            "fixed": 280,
+            "hits": 966,
+            "population": {
+              "sparse": 40575958,
+              "uniform": 24918
+            },
+            "sparse": 311,
+            "uniform": 482
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 349,
+            "uniform": 449
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "143727/64",
+            "walsh": "365/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 4,
+          "hinge_breaks_lost": 1,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "131905/270532608",
+          "labels_lost": 5,
+          "magnitude_hits": 2,
+          "magnitude_mse": "92833/4227072",
+          "merge_mse": 0,
+          "radius_hits": 4
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 6,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 5,
+          "magnitude_mse": "139423/2113536",
+          "merge_mse": 0,
+          "radius_hits": 6
+        },
+        "reset": {
+          "age": 9,
+          "cycle": 81,
+          "n": 10,
+          "path": 53,
+          "star": 17,
+          "tree": 26
+        },
+        "seed": 81010
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1041,
+            "population": {
+              "sparse": 51873968,
+              "uniform": 24568
+            },
+            "sparse": 415,
+            "uniform": 482
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1052,
+            "population": {
+              "sparse": 52143395,
+              "uniform": 24195
+            },
+            "sparse": 390,
+            "uniform": 470
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1026,
+            "population": {
+              "sparse": 53249153,
+              "uniform": 25103
+            },
+            "sparse": 423,
+            "uniform": 475
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 369,
+            "uniform": 469
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1011,
+            "population": {
+              "sparse": 54303844,
+              "uniform": 25614
+            },
+            "sparse": 422,
+            "uniform": 480
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 368,
+            "uniform": 463
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "16431/64",
+            "walsh": "101/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 3,
+          "hinge_breaks_lost": 1,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "187/16908288",
+          "labels_lost": 3,
+          "magnitude_hits": 0,
+          "magnitude_mse": "1115985/180355072",
+          "merge_mse": 0,
+          "radius_hits": 3
+        },
+        "int4": {
+          "breaks_lost": 6,
+          "hinge_breaks_lost": 6,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 4,
+          "magnitude_mse": "773/5504",
+          "merge_mse": 0,
+          "radius_hits": 7
+        },
+        "reset": {
+          "age": 7,
+          "cycle": 49,
+          "n": 8,
+          "path": 34,
+          "star": 13,
+          "tree": 18
+        },
+        "seed": 81011
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1038,
+            "population": {
+              "sparse": 46350374,
+              "uniform": 24079
+            },
+            "sparse": 358,
+            "uniform": 474
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1061,
+            "population": {
+              "sparse": 50458514,
+              "uniform": 24489
+            },
+            "sparse": 398,
+            "uniform": 496
+          },
+          "matched": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 1026,
+            "population": {
+              "sparse": 52399540,
+              "uniform": 24345
+            },
+            "sparse": 421,
+            "uniform": 466
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 356,
+            "uniform": 458
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 288,
+            "hits": 1012,
+            "population": {
+              "sparse": 52694536,
+              "uniform": 25301
+            },
+            "sparse": 393,
+            "uniform": 491
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 361,
+            "uniform": 468
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "8727/64",
+            "walsh": "95/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 5,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 6,
+          "magnitude_hits": 2,
+          "magnitude_mse": "5715/704512",
+          "merge_mse": 0,
+          "radius_hits": 4
+        },
+        "int4": {
+          "breaks_lost": 8,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 9,
+          "magnitude_hits": 6,
+          "magnitude_mse": "262549/2113536",
+          "merge_mse": 0,
+          "radius_hits": 9
+        },
+        "reset": {
+          "age": 9,
+          "cycle": 81,
+          "n": 10,
+          "path": 53,
+          "star": 17,
+          "tree": 22
+        },
+        "seed": 81012
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1045,
+            "population": {
+              "sparse": 49973185,
+              "uniform": 23995
+            },
+            "sparse": 394,
+            "uniform": 479
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1067,
+            "population": {
+              "sparse": 44159023,
+              "uniform": 23458
+            },
+            "sparse": 321,
+            "uniform": 453
+          },
+          "matched": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 1027,
+            "population": {
+              "sparse": 52269159,
+              "uniform": 24834
+            },
+            "sparse": 393,
+            "uniform": 511
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 369,
+            "uniform": 477
+          },
+          "random": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 954,
+            "population": {
+              "sparse": 49598642,
+              "uniform": 25527
+            },
+            "sparse": 373,
+            "uniform": 485
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 344,
+            "uniform": 489
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "1033/4",
+            "walsh": "75/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 4,
+          "hinge_breaks_lost": 1,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "187165/135266304",
+          "labels_lost": 4,
+          "magnitude_hits": 1,
+          "magnitude_mse": "1189117/541065216",
+          "merge_mse": 0,
+          "radius_hits": 2
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 5,
+          "magnitude_mse": "55439/1056768",
+          "merge_mse": 0,
+          "radius_hits": 7
+        },
+        "reset": {
+          "age": 4,
+          "cycle": 16,
+          "n": 5,
+          "path": 13,
+          "star": 7,
+          "tree": 7
+        },
+        "seed": 81013
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1044,
+            "population": {
+              "sparse": 46321642,
+              "uniform": 24392
+            },
+            "sparse": 356,
+            "uniform": 506
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1060,
+            "population": {
+              "sparse": 45820249,
+              "uniform": 23554
+            },
+            "sparse": 361,
+            "uniform": 466
+          },
+          "matched": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 1019,
+            "population": {
+              "sparse": 52584912,
+              "uniform": 25242
+            },
+            "sparse": 400,
+            "uniform": 495
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 352,
+            "uniform": 459
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 991,
+            "population": {
+              "sparse": 53260426,
+              "uniform": 25361
+            },
+            "sparse": 410,
+            "uniform": 505
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 345,
+            "uniform": 475
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "4087/64",
+            "walsh": "165/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 2,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 2,
+          "magnitude_hits": 0,
+          "magnitude_mse": "201031/135266304",
+          "merge_mse": 0,
+          "radius_hits": 0
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 6,
+          "magnitude_mse": "2899/132096",
+          "merge_mse": 0,
+          "radius_hits": 6
+        },
+        "reset": {
+          "age": 4,
+          "cycle": 16,
+          "n": 5,
+          "path": 13,
+          "star": 7,
+          "tree": 7
+        },
+        "seed": 81014
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1043,
+            "population": {
+              "sparse": 51461813,
+              "uniform": 24693
+            },
+            "sparse": 405,
+            "uniform": 463
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1056,
+            "population": {
+              "sparse": 47322845,
+              "uniform": 23790
+            },
+            "sparse": 350,
+            "uniform": 468
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1037,
+            "population": {
+              "sparse": 50237718,
+              "uniform": 24983
+            },
+            "sparse": 395,
+            "uniform": 459
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 366,
+            "uniform": 471
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 970,
+            "population": {
+              "sparse": 47090432,
+              "uniform": 24987
+            },
+            "sparse": 378,
+            "uniform": 463
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 350,
+            "uniform": 458
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "17203/16",
+            "walsh": "615/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 3,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 3,
+          "magnitude_hits": 0,
+          "magnitude_mse": "1784935/270532608",
+          "merge_mse": 0,
+          "radius_hits": 2
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 9,
+          "magnitude_hits": 6,
+          "magnitude_mse": "105895/704512",
+          "merge_mse": 0,
+          "radius_hits": 6
+        },
+        "reset": {
+          "age": 9,
+          "cycle": 81,
+          "n": 10,
+          "path": 53,
+          "star": 17,
+          "tree": 23
+        },
+        "seed": 81015
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1034,
+            "population": {
+              "sparse": 50474282,
+              "uniform": 25162
+            },
+            "sparse": 382,
+            "uniform": 470
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1067,
+            "population": {
+              "sparse": 49479696,
+              "uniform": 23726
+            },
+            "sparse": 386,
+            "uniform": 466
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1043,
+            "population": {
+              "sparse": 41452953,
+              "uniform": 24983
+            },
+            "sparse": 342,
+            "uniform": 458
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 360,
+            "uniform": 474
+          },
+          "random": {
+            "dmin": 3,
+            "fixed": 280,
+            "hits": 952,
+            "population": {
+              "sparse": 40884300,
+              "uniform": 25475
+            },
+            "sparse": 335,
+            "uniform": 465
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 366,
+            "uniform": 462
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "4083/16",
+            "walsh": "255/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 3,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 3,
+          "magnitude_hits": 0,
+          "magnitude_mse": "121343/45088768",
+          "merge_mse": 0,
+          "radius_hits": 2
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 5,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 7,
+          "magnitude_hits": 5,
+          "magnitude_mse": "118033/2113536",
+          "merge_mse": 0,
+          "radius_hits": 7
+        },
+        "reset": {
+          "age": 7,
+          "cycle": 49,
+          "n": 8,
+          "path": 34,
+          "star": 13,
+          "tree": 22
+        },
+        "seed": 81016
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1035,
+            "population": {
+              "sparse": 45620205,
+              "uniform": 23895
+            },
+            "sparse": 347,
+            "uniform": 478
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1053,
+            "population": {
+              "sparse": 48617838,
+              "uniform": 23558
+            },
+            "sparse": 381,
+            "uniform": 476
+          },
+          "matched": {
+            "dmin": 1,
+            "fixed": 294,
+            "hits": 1027,
+            "population": {
+              "sparse": 51975480,
+              "uniform": 24800
+            },
+            "sparse": 393,
+            "uniform": 499
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 377,
+            "uniform": 459
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 288,
+            "hits": 1007,
+            "population": {
+              "sparse": 53985852,
+              "uniform": 25757
+            },
+            "sparse": 400,
+            "uniform": 510
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 354,
+            "uniform": 465
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "8575/64",
+            "walsh": "273/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 3,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 4,
+          "magnitude_hits": 0,
+          "magnitude_mse": "37637/541065216",
+          "merge_mse": 0,
+          "radius_hits": 2
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 6,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 10,
+          "magnitude_hits": 8,
+          "magnitude_mse": "20875/1056768",
+          "merge_mse": 0,
+          "radius_hits": 9
+        },
+        "reset": {
+          "age": 6,
+          "cycle": 36,
+          "n": 7,
+          "path": 26,
+          "star": 11,
+          "tree": 13
+        },
+        "seed": 81017
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1044,
+            "population": {
+              "sparse": 49346600,
+              "uniform": 24165
+            },
+            "sparse": 388,
+            "uniform": 444
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1060,
+            "population": {
+              "sparse": 47458055,
+              "uniform": 23230
+            },
+            "sparse": 371,
+            "uniform": 458
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1039,
+            "population": {
+              "sparse": 48475748,
+              "uniform": 24673
+            },
+            "sparse": 367,
+            "uniform": 511
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 355,
+            "uniform": 475
+          },
+          "random": {
+            "dmin": 1,
+            "fixed": 288,
+            "hits": 973,
+            "population": {
+              "sparse": 56728237,
+              "uniform": 25777
+            },
+            "sparse": 425,
+            "uniform": 491
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 347,
+            "uniform": 486
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "16431/64",
+            "walsh": "101/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 3,
+          "hinge_breaks_lost": 1,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "3857/270532608",
+          "labels_lost": 4,
+          "magnitude_hits": 0,
+          "magnitude_mse": "152959/135266304",
+          "merge_mse": 0,
+          "radius_hits": 3
+        },
+        "int4": {
+          "breaks_lost": 7,
+          "hinge_breaks_lost": 6,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 10,
+          "magnitude_hits": 8,
+          "magnitude_mse": "54529/704512",
+          "merge_mse": 0,
+          "radius_hits": 9
+        },
+        "reset": {
+          "age": 5,
+          "cycle": 25,
+          "n": 6,
+          "path": 19,
+          "star": 9,
+          "tree": 12
+        },
+        "seed": 81018
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1036,
+            "population": {
+              "sparse": 49810037,
+              "uniform": 23817
+            },
+            "sparse": 377,
+            "uniform": 475
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1064,
+            "population": {
+              "sparse": 45952195,
+              "uniform": 23600
+            },
+            "sparse": 351,
+            "uniform": 459
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1027,
+            "population": {
+              "sparse": 50038720,
+              "uniform": 24925
+            },
+            "sparse": 392,
+            "uniform": 508
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 377,
+            "uniform": 460
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 288,
+            "hits": 981,
+            "population": {
+              "sparse": 54252291,
+              "uniform": 26781
+            },
+            "sparse": 420,
+            "uniform": 484
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 360,
+            "uniform": 439
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "9001/4",
+            "walsh": "291/8"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 4,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 5,
+          "magnitude_hits": 1,
+          "magnitude_mse": "782329/135266304",
+          "merge_mse": 0,
+          "radius_hits": 4
+        },
+        "int4": {
+          "breaks_lost": 6,
+          "hinge_breaks_lost": 6,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 7,
+          "magnitude_hits": 4,
+          "magnitude_mse": "6505/352256",
+          "merge_mse": 0,
+          "radius_hits": 6
+        },
+        "reset": {
+          "age": 5,
+          "cycle": 25,
+          "n": 6,
+          "path": 19,
+          "star": 9,
+          "tree": 10
+        },
+        "seed": 81019
+      },
+      {
+        "books": {
+          "balanced": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1040,
+            "population": {
+              "sparse": 46037729,
+              "uniform": 23994
+            },
+            "sparse": 354,
+            "uniform": 471
+          },
+          "hamming": {
+            "dmin": 4,
+            "fixed": 294,
+            "hits": 1066,
+            "population": {
+              "sparse": 45003641,
+              "uniform": 23571
+            },
+            "sparse": 337,
+            "uniform": 460
+          },
+          "matched": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 1028,
+            "population": {
+              "sparse": 46150481,
+              "uniform": 24231
+            },
+            "sparse": 357,
+            "uniform": 477
+          },
+          "modal": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 48106434,
+              "uniform": 23624
+            },
+            "sparse": 349,
+            "uniform": 473
+          },
+          "random": {
+            "dmin": 2,
+            "fixed": 294,
+            "hits": 988,
+            "population": {
+              "sparse": 54666504,
+              "uniform": 25649
+            },
+            "sparse": 445,
+            "uniform": 520
+          },
+          "trifferent": {
+            "dmin": 3,
+            "fixed": 294,
+            "hits": 1140,
+            "population": {
+              "sparse": 46792675,
+              "uniform": 24395
+            },
+            "sparse": 349,
+            "uniform": 461
+          }
+        },
+        "energy": {
+          "flat": {
+            "diagonal": "0",
+            "walsh": "7/4"
+          },
+          "spike": {
+            "diagonal": "2163/16",
+            "walsh": "231/16"
+          }
+        },
+        "fp8": {
+          "breaks_lost": 3,
+          "hinge_breaks_lost": 0,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 3,
+          "magnitude_hits": 1,
+          "magnitude_mse": "329573/270532608",
+          "merge_mse": 0,
+          "radius_hits": 2
+        },
+        "int4": {
+          "breaks_lost": 8,
+          "hinge_breaks_lost": 4,
+          "hull_mse": 0,
+          "jump_magnitude_mse": "0",
+          "labels_lost": 8,
+          "magnitude_hits": 6,
+          "magnitude_mse": "66293/1056768",
+          "merge_mse": 0,
+          "radius_hits": 5
+        },
+        "reset": {
+          "age": 9,
+          "cycle": 81,
+          "n": 10,
+          "path": 53,
+          "star": 17,
+          "tree": 26
+        },
+        "seed": 81020
+      }
+    ],
+    "strict_wins": {
+      "balanced": {
+        "population": {
+          "sparse": 12,
+          "uniform": 7
+        },
+        "sparse": 15,
+        "uniform": 11
+      },
+      "fp8": {
+        "jump_magnitude_mse": 6,
+        "magnitude_mse": 19,
+        "radius_hits": 15
+      },
+      "hamming": {
+        "population": {
+          "sparse": 11,
+          "uniform": 1
+        },
+        "sparse": 13,
+        "uniform": 10
+      },
+      "int4": {
+        "jump_magnitude_mse": 1,
+        "magnitude_mse": 20,
+        "radius_hits": 13
+      },
+      "matched": {
+        "population": {
+          "sparse": 18,
+          "uniform": 18
+        },
+        "sparse": 19,
+        "uniform": 17
+      },
+      "modal": {
+        "population": {
+          "sparse": 20,
+          "uniform": 0
+        },
+        "sparse": 16,
+        "uniform": 7
+      },
+      "random": {
+        "population": {
+          "sparse": 16,
+          "uniform": 18
+        },
+        "sparse": 16,
+        "uniform": 17
+      },
+      "walsh": {
+        "flat": 0,
+        "spike": 20
+      }
+    },
+    "sums": {
+      "books": {
+        "balanced": {
+          "dmin": 42,
+          "fixed": 5880,
+          "hits": 20723,
+          "population": {
+            "sparse": 966181964,
+            "uniform": 485859
+          },
+          "sparse": 7448,
+          "uniform": 9459
+        },
+        "hamming": {
+          "dmin": 80,
+          "fixed": 5880,
+          "hits": 21204,
+          "population": {
+            "sparse": 948232701,
+            "uniform": 474436
+          },
+          "sparse": 7284,
+          "uniform": 9364
+        },
+        "matched": {
+          "dmin": 33,
+          "fixed": 5880,
+          "hits": 20580,
+          "population": {
+            "sparse": 1017390379,
+            "uniform": 496519
+          },
+          "sparse": 7832,
+          "uniform": 9830
+        },
+        "modal": {
+          "dmin": 60,
+          "fixed": 5880,
+          "hits": 22800,
+          "population": {
+            "sparse": 962128680,
+            "uniform": 472480
+          },
+          "sparse": 7322,
+          "uniform": 9300
+        },
+        "random": {
+          "dmin": 36,
+          "fixed": 5762,
+          "hits": 19732,
+          "population": {
+            "sparse": 1006434850,
+            "uniform": 510200
+          },
+          "sparse": 7690,
+          "uniform": 9918
+        },
+        "trifferent": {
+          "dmin": 60,
+          "fixed": 5880,
+          "hits": 22800,
+          "population": {
+            "sparse": 935853500,
+            "uniform": 487900
+          },
+          "sparse": 7096,
+          "uniform": 9467
+        }
+      },
+      "energy": {
+        "flat": {
+          "diagonal": "0",
+          "walsh": "35"
+        },
+        "spike": {
+          "diagonal": "62593/4",
+          "walsh": "1731/4"
+        }
+      },
+      "fp8": {
+        "breaks_lost": 62,
+        "hinge_breaks_lost": 6,
+        "hull_mse": 0,
+        "jump_magnitude_mse": "603881/270532608",
+        "labels_lost": 70,
+        "magnitude_hits": 13,
+        "magnitude_mse": "31264793/270532608",
+        "merge_mse": 0,
+        "radius_hits": 43
+      },
+      "int4": {
+        "breaks_lost": 142,
+        "hinge_breaks_lost": 103,
+        "hull_mse": 0,
+        "jump_magnitude_mse": "715/132096",
+        "labels_lost": 168,
+        "magnitude_hits": 120,
+        "magnitude_mse": "850749/704512",
+        "merge_mse": 0,
+        "radius_hits": 141
+      },
+      "reset": {
+        "age": 119,
+        "cycle": 811,
+        "n": 139,
+        "path": 564,
+        "star": 218,
+        "tree": 295
+      }
+    }
+  },
+  "checks": {
+    "compound": 920,
+    "paired": 16078,
+    "polygon": 2255,
+    "population": 840,
+    "reset": 335,
+    "sign": 28044,
+    "ternary": 4464
+  },
+  "conclusions": {
+    "adaptive_router": "pass",
+    "diagonal_floor": "reject",
+    "finite_controllers": "pass",
+    "general_attention": "reject",
+    "gram_router": "reject",
+    "mixed_volume": "reject"
+  },
+  "exact": {
+    "horizons": [
+      {
+        "age": 1,
+        "cycle": 1,
+        "n": 2,
+        "path": 1,
+        "star": 1,
+        "tree": 1
+      },
+      {
+        "age": 2,
+        "cycle": 4,
+        "n": 3,
+        "path": 4,
+        "star": 3,
+        "tree": 4
+      },
+      {
+        "age": 3,
+        "cycle": 9,
+        "n": 4,
+        "path": 8,
+        "star": 5,
+        "tree": 6
+      },
+      {
+        "age": 4,
+        "cycle": 16,
+        "n": 5,
+        "path": 13,
+        "star": 7,
+        "tree": 13
+      },
+      {
+        "age": 5,
+        "cycle": 25,
+        "n": 6,
+        "path": 19,
+        "star": 9,
+        "tree": 10
+      },
+      {
+        "age": 6,
+        "cycle": 36,
+        "n": 7,
+        "path": 26,
+        "star": 11,
+        "tree": 15
+      },
+      {
+        "age": 7,
+        "cycle": 49,
+        "n": 8,
+        "path": 34,
+        "star": 13,
+        "tree": 18
+      },
+      {
+        "age": 8,
+        "cycle": 64,
+        "n": 9,
+        "path": 43,
+        "star": 15,
+        "tree": 20
+      },
+      {
+        "age": 9,
+        "cycle": 81,
+        "n": 10,
+        "path": 53,
+        "star": 17,
+        "tree": 20
+      }
+    ],
+    "matrix": {
+      "admissible": 220,
+      "near": 36,
+      "nonconstant": 148,
+      "proved_coefficient": "2247/6400",
+      "relaxed_min": "7/20",
+      "t1_variance": "1/1458"
+    },
+    "polygon": {
+      "breakpoint_example": [
+        "3/2"
+      ],
+      "duplicate_null": [
+        2,
+        2,
+        1
+      ],
+      "generic": 36,
+      "mismatches": 28
+    },
+    "signs_enumerated": 24570,
+    "ternary": {
+      "balanced_tables_orbits": [
+        606,
+        25
+      ],
+      "capacities": [
+        3,
+        4,
+        6,
+        9,
+        10,
+        13,
+        16,
+        20
+      ],
+      "counts": [
+        [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        [
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            2
+          ]
+        ],
+        [
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2
+          ]
+        ],
+        [
+          [
+            3,
+            3,
+            3
+          ],
+          [
+            3,
+            3,
+            3
+          ],
+          [
+            3,
+            3,
+            3
+          ],
+          [
+            3,
+            3,
+            3
+          ]
+        ],
+        [
+          [
+            2,
+            4,
+            4
+          ],
+          [
+            2,
+            4,
+            4
+          ],
+          [
+            3,
+            3,
+            4
+          ],
+          [
+            3,
+            3,
+            4
+          ],
+          [
+            3,
+            3,
+            4
+          ]
+        ],
+        [
+          [
+            3,
+            5,
+            5
+          ],
+          [
+            3,
+            5,
+            5
+          ],
+          [
+            3,
+            5,
+            5
+          ],
+          [
+            3,
+            5,
+            5
+          ],
+          [
+            3,
+            5,
+            5
+          ],
+          [
+            3,
+            5,
+            5
+          ]
+        ],
+        [
+          [
+            5,
+            5,
+            6
+          ],
+          [
+            5,
+            5,
+            6
+          ],
+          [
+            5,
+            5,
+            6
+          ],
+          [
+            4,
+            6,
+            6
+          ],
+          [
+            4,
+            6,
+            6
+          ],
+          [
+            4,
+            6,
+            6
+          ],
+          [
+            4,
+            6,
+            6
+          ]
+        ],
+        [
+          [
+            8,
+            7,
+            5
+          ],
+          [
+            7,
+            7,
+            6
+          ],
+          [
+            7,
+            7,
+            6
+          ],
+          [
+            6,
+            7,
+            7
+          ],
+          [
+            6,
+            6,
+            8
+          ],
+          [
+            6,
+            6,
+            8
+          ],
+          [
+            6,
+            6,
+            8
+          ],
+          [
+            7,
+            7,
+            6
+          ]
+        ]
+      ],
+      "exhaustive_through": 4,
+      "incidence8": 2320,
+      "upper_5_to_8": "literature"
+    }
+  },
+  "rejected": [
+    "interior active",
+    "collinear active",
+    "duplicate survives",
+    "undivided radius",
+    "bias only on tilted peak",
+    "Hamming surrogate",
+    "Gram surrogate",
+    "row alias",
+    "wrong balance",
+    "drop variance coefficient",
+    "inflate relaxed coefficient",
+    "mixing preserves dispersion",
+    "permutations reset",
+    "short cycle",
+    "age off by one",
+    "Walsh floor"
+  ]
+}
