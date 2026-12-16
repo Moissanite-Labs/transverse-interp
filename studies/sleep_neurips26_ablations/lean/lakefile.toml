@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+name = "SleepAblations"
+version = "0.1.0"
+license = "MIT"
+defaultTargets = ["SleepAblations"]
+
+[[lean_lib]]
+name = "SleepAblations"
+globs = ["SleepAblations", "SleepAblations.*"]
