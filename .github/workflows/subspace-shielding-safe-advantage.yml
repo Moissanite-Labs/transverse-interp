@@ -1,0 +1,46 @@
+name: Subspace shielding and safe advantage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studies/subspace-shielding-safe-advantage/**'
+      - '.github/workflows/subspace-shielding-safe-advantage.yml'
+  pull_request:
+    paths:
+      - 'studies/subspace-shielding-safe-advantage/**'
+      - '.github/workflows/subspace-shielding-safe-advantage.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: studies/subspace-shielding-safe-advantage
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay the certificate in three isolated modes
+        working-directory: studies/subspace-shielding-safe-advantage
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 480000
+          sha256sum -c SHA256SUMS
+          python3 -I -B verify.py | cmp - CERT.json
+          python3 -I -O -B verify.py | cmp - CERT.json
+          python3 -I -B -W error verify.py | cmp - CERT.json
+          python3 -I -B check_replay.py
+          python3 -I -O -B check_replay.py
+          python3 -I -B -W error check_replay.py
+          sha256sum -c SHA256SUMS
