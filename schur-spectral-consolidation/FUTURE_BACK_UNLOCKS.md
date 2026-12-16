@@ -1,0 +1,9 @@
+# Which measurements would change the conclusion?
+
+| Question | Controlled comparison | Falsifier |
+|---|---|---|
+| Can one identify a layer that needs anisotropy before rounding? | Estimate signal and observation-error covariance on a separate calibration sample. Compare its matrix decoder with the scalar rule and the same covariance with its eigenvectors rotated. | No lower paired mean prediction error against both controls on untouched seeds. |
+| Does the final grid explain a loss reversal? | Freeze the retained codes, enumerate the last four free coordinates and compare the nearest feasible lift with sequential rounding on the identical grid. | The excess over the quotient differs from the minimum feasible squared residual, or exact search changes no code or loss. The former rejects the implementation, the latter removes the practical gain. |
+| Does clipping explain the width exchange? | Pair saturated replay with subtractively dithered replay without overload. Record signal–error covariance and compare the full risk curve with the stated square. | A discrepancy persists beyond sampling error under matched second moments. Count all transmitted side information before making any compression comparison. |
+| Does the storage radius predict individual sign errors? | Conjugate a fixed spectrum by fresh orthogonal frames, store the matrix entrywise and measure both actual spectral error and the smallest eigenvalue. | A nonpositive stored eigenvalue below the proved perturbation budget contradicts the certificate. Different outcomes inside the tube reject a deterministic flip prediction from condition number alone. |
+| Does a small output error protect the winning row? | Bin examples by the original margin and measure the largest change in a pairwise logit difference. Use shuffled margins as the null. | Any unique winner changes below its certified gap, or the measured margin ordering fails to beat the shuffle. |

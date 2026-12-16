@@ -1,0 +1,30 @@
+name: Schur spectral consolidation
+on:
+  pull_request:
+    paths:
+      - 'schur-spectral-consolidation/**'
+      - '.github/workflows/schur-spectral-consolidation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'schur-spectral-consolidation/**'
+      - '.github/workflows/schur-spectral-consolidation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  paired-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install 'numpy>=2,<3'
+      - name: Check manifest, three isolated runs, mutations and recorded results
+        working-directory: schur-spectral-consolidation
+        run: bash check.sh

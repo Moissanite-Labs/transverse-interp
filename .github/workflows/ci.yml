@@ -31,7 +31,32 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: make test-theory
 
+  formal-scope:
+    runs-on: ubuntu-latest
+    outputs:
+      study_only: ${{ steps.scope.outputs.study_only }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: scope
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          # Compare the proposed merge to its base parent. Mixed changes keep the full build.
+          if git diff --quiet HEAD^1 HEAD -- . \
+              ':(exclude)schur-spectral-consolidation/**' \
+              ':(exclude).github/workflows/schur-spectral-consolidation.yml' \
+              ':(exclude).github/workflows/ci.yml' &&
+              test -n "$(git diff --name-only HEAD^1 HEAD -- schur-spectral-consolidation/)"; then
+            echo "study_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   lean436-formal-kernel:
+    needs: formal-scope
+    if: needs.formal-scope.outputs.study_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
