@@ -1,0 +1,39 @@
+name: Adapter commutator
+
+on:
+  pull_request:
+    paths:
+      - "adapter_commutator/**"
+      - "tests/test_adapter_commutator.py"
+      - ".github/workflows/adapter-commutator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      HF_HUB_OFFLINE: "1"
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify exact witnesses and run unit tests in isolated modes
+        run: |
+          set -euo pipefail
+          for mode in normal optimized strict; do
+            flags=(-I -B)
+            case "$mode" in
+              optimized) flags+=(-O) ;;
+              strict) flags+=(-W error) ;;
+            esac
+            python "${flags[@]}" adapter_commutator/guards.py | tee "$RUNNER_TEMP/$mode"
+            python "${flags[@]}" tests/test_adapter_commutator.py
+          done
+          cmp "$RUNNER_TEMP/normal" "$RUNNER_TEMP/optimized"
+          cmp "$RUNNER_TEMP/normal" "$RUNNER_TEMP/strict"
