@@ -1,0 +1,25 @@
+name: Looped quantisation
+on:
+  push:
+    branches: [feat/looped-quant-resonance, main]
+    paths:
+      - experiments/looped_quant_resonance/**
+      - .github/workflows/looped-quant-resonance.yml
+  pull_request:
+    paths:
+      - experiments/looped_quant_resonance/**
+      - .github/workflows/looped-quant-resonance.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: bash experiments/looped_quant_resonance/check.sh
