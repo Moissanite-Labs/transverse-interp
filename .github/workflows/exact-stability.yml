@@ -1,0 +1,43 @@
+name: Exact stability
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'exact_stability/**'
+      - 'tests/test_exact_stability.py'
+      - 'verify_exact_stability.py'
+      - '.github/workflows/exact-stability.yml'
+  pull_request:
+    paths:
+      - 'exact_stability/**'
+      - 'tests/test_exact_stability.py'
+      - 'verify_exact_stability.py'
+      - '.github/workflows/exact-stability.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      HF_HUB_OFFLINE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check the public API and replay the exact witnesses
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tests -p test_exact_stability.py
+          python3 -I -B verify_exact_stability.py > "$RUNNER_TEMP/plain"
+          python3 -I -O -B verify_exact_stability.py > "$RUNNER_TEMP/optimized"
+          python3 -I -B -W error verify_exact_stability.py > "$RUNNER_TEMP/strict"
+          cmp "$RUNNER_TEMP/plain" "$RUNNER_TEMP/optimized"
+          cmp "$RUNNER_TEMP/plain" "$RUNNER_TEMP/strict"
+          cat "$RUNNER_TEMP/plain"
+          make test-hygiene
