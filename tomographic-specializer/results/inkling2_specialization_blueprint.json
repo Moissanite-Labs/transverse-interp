@@ -1,0 +1,258 @@
+{
+  "blueprint_version": "1.0.0",
+  "certified_laws": {
+    "Q>K>O>V": {
+      "discovery": {
+        "holds": true,
+        "k_mean": 0.5299247151320786,
+        "o_mean": 0.438873133960384,
+        "q_mean": 0.5946295268512318,
+        "v_mean": 0.4078919678508377
+      },
+      "validation": {
+        "holds": true,
+        "k_mean": 0.5231539971155684,
+        "o_mean": 0.43451883033219985,
+        "q_mean": 0.5879791208585747,
+        "v_mean": 0.3960042958865811
+      }
+    },
+    "forget>gain>down": {
+      "discovery": {
+        "down_mean": 0.46125814681948246,
+        "forget_mean": 0.6107937426168778,
+        "gain_mean": 0.5515578283180772,
+        "holds": true
+      },
+      "validation": {
+        "down_mean": 0.4654998967768993,
+        "forget_mean": 0.5942764825381972,
+        "gain_mean": 0.5730108333220446,
+        "holds": true
+      }
+    },
+    "router_alignment_layer_0": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8584706959706958,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.9080128205128204
+    },
+    "router_alignment_layer_1": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.9317307692307691,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.9146520146520146
+    },
+    "router_alignment_layer_10": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8823717948717947,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.773085772552625
+    },
+    "router_alignment_layer_11": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8337912087912087,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8754578754578753
+    },
+    "router_alignment_layer_12": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.7563186813186813,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8502747252747251
+    },
+    "router_alignment_layer_13": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.6317307692307692,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.849587912087912
+    },
+    "router_alignment_layer_14": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.764514652014652,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.7858058608058607
+    },
+    "router_alignment_layer_15": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.7440476190476188,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.6506410256410255
+    },
+    "router_alignment_layer_16": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.7,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.7724358974358975
+    },
+    "router_alignment_layer_17": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.7429029304029303,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.47206959706959706
+    },
+    "router_alignment_layer_18": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.7907509157509156,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.7762362637362635
+    },
+    "router_alignment_layer_19": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.6246794871794871,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.7920787545787544
+    },
+    "router_alignment_layer_2": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.869642857142857,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8189102564102563
+    },
+    "router_alignment_layer_20": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8381868131868131,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.7788003663003662
+    },
+    "router_alignment_layer_21": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8874084249084248,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8435897435897434
+    },
+    "router_alignment_layer_22": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.6638736263736263,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.7866758241758242
+    },
+    "router_alignment_layer_23": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.6764194139194137,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8016483516483515
+    },
+    "router_alignment_layer_3": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.853021978021978,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8110805860805859
+    },
+    "router_alignment_layer_4": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8066849816849816,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8362179487179485
+    },
+    "router_alignment_layer_5": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8086538461538461,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8853479853479852
+    },
+    "router_alignment_layer_6": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8525641025641024,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8806776556776557
+    },
+    "router_alignment_layer_7": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8710164835164834,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.9173534798534797
+    },
+    "router_alignment_layer_8": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.868543956043956,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.9114010989010988
+    },
+    "router_alignment_layer_9": {
+      "discovery_p": 0.000999000999000999,
+      "discovery_rho": 0.8877289377289377,
+      "same_sign": true,
+      "status": "CERTIFIED_LAW",
+      "validation_p": 0.000999000999000999,
+      "validation_rho": 0.8693681318681318
+    },
+    "router_early>late": {
+      "discovery": {
+        "early_mean": 0.31716981494439445,
+        "holds": true,
+        "late_mean": 0.19918524115922134
+      },
+      "validation": {
+        "early_mean": 0.3148301263650545,
+        "holds": true,
+        "late_mean": 0.20304483646432475
+      }
+    }
+  },
+  "depth_curve_weights": {
+    "early_layers": 0.31716981494439445,
+    "late_layers": 0.19918524115922134,
+    "ratio": 1.5923359235780958
+  },
+  "mixed_precision_protection_mask": {
+    "controllers.down": "allow_quantize",
+    "controllers.forget": "protect",
+    "controllers.gain": "protect"
+  },
+  "orthogonality_constraint_target": 0.1,
+  "projection_rank_weights": {
+    "k": 0.2688172856418295,
+    "mlp": 0.5,
+    "o": 0.222629141920563,
+    "q": 0.3016403855230516,
+    "v": 0.20691318691455587
+  },
+  "source_report_sha256": "9f8d31aaa35540b8e07f29b725e68c1a07302d4664f421ef729ff985e99736e3"
+}
